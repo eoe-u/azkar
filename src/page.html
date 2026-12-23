@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>أذكار الصباح</title>
+<meta name="claude:search" content="صفحة عربية لقراءة أذكار الصباح: ذكر واحد في كل شاشة، والضغط على البطاقة يحسب القراءة. تتدرج سماء الخلفية من أزرق ما قبل الفجر إلى ذهبي الشروق مع التقدم، والبطاقات زجاجية. Morning adhkar reader, dhikr counter, tasbih, misbaha.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#13244d">
+<style>
+/*FONTS*/
+:root{color-scheme:light;--ink:#141d38;--soft:#3b4663;--tone:#e0a02e;--deep:#7c4f06;--fs:1;
+  --ui:"Plex Ar",system-ui,sans-serif;--dhikr:"Amiri Ar",serif;--quran:"Amiri Quran Ar","Amiri Ar",serif;
+  --t:max(10px,env(safe-area-inset-top));--b:max(12px,env(safe-area-inset-bottom));
+  --l:max(14px,env(safe-area-inset-left));--r:max(14px,env(safe-area-inset-right))}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:#13244d;color:var(--ink);font:16px/1.6 var(--ui);touch-action:manipulation;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 6px #141d38}
+[tabindex="-1"]:focus-visible{outline:0;box-shadow:none}
+[hidden]{display:none!important}
+svg{display:block}
+.i{width:28px;height:28px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* السماء: ثلاث طبقات تتلاشى فوق بعضها، فلا يعاد رسم أي تدرج أثناء الحركة */
+#sky,#sky i{position:fixed;inset:0;overflow:hidden}
+#sky i{transition:opacity 2s ease}
+#night{background:linear-gradient(#0c1838,#1c376f 45%,#4c74ac 74%,#c9a9ae 90%)}
+#rose{background:linear-gradient(#33437f,#8a6ba6 36%,#e391a4 66%,#ffd0b0 88%);opacity:var(--rose,0)}
+#gold{background:linear-gradient(#7fa3c9,#e9bd93 36%,#ffcd77 66%,#fff0c2 88%);opacity:var(--day,0)}
+#stars{opacity:var(--stars,1);transition:opacity 2s ease;position:absolute;top:0;width:100%;height:46%}
+#orb{position:absolute;left:50%;bottom:4%;width:170vmin;height:170vmin;margin:0 -85vmin -85vmin;border-radius:50%;
+  background:radial-gradient(circle,#fffbe6 0 7.5%,#ffe9a8 8.2%,#ffd98a88 16%,#ffc9782e 38%,#ffc97800 66%);
+  transform:translateY(calc(6vh - var(--sun,0)*42vh));opacity:calc(.3 + var(--sun,0)*.7);transition:transform 2s ease,opacity 2s ease}
+#hills{position:absolute;inset:auto 0 0;width:100%;height:44%}
+
+#app{position:relative;height:100vh;height:100dvh;max-width:600px;margin:auto}
+.screen{height:100%;padding:var(--t) var(--r) var(--b) var(--l)}
+
+/* زجاج */
+.glass{position:relative;border-radius:34px;corner-shape:squircle;background:linear-gradient(#ffffff70,#ffffff38);
+  -webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
+  box-shadow:inset 0 1.5px 1px #fffffff2,inset 0 0 0 1px #ffffff5c,inset 0 -14px 22px -14px #ffffffb0,0 18px 44px -18px #0a1230a0}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:48px;min-height:48px;border-radius:26px;
+  background:linear-gradient(#ffffffe6,#ffffffc9);font-weight:600;padding:0 16px;transition:transform .15s}
+.pill:active{transform:scale(.96)}
+.round{width:48px;padding:0}
+.pill[disabled]{color:#4d5670;cursor:default}.pill[disabled] .i{opacity:.4}
+.big{min-height:62px;min-width:min(100%,270px);font-size:19px;border-radius:34px}
+
+/* البداية والختام */
+#home,#end{display:flex;flex-direction:column;align-items:center;text-align:center}
+#home{color:#fff;justify-content:space-between;padding-top:calc(var(--t) + 11vh);padding-bottom:calc(var(--b) + 7vh)}
+#home .hero>.i{width:clamp(92px,16vh,132px);height:clamp(92px,16vh,132px);margin:auto}
+h1,h2{font:400 clamp(44px,13vw,60px)/1.5 var(--dhikr);margin:0}
+#home p{margin:4px 0 0;font-size:18px;display:flex;gap:8px;align-items:center;justify-content:center}
+#home .big{color:var(--ink)}
+#end{justify-content:center}
+#end .glass.box{padding:34px 24px 26px;width:100%;max-width:420px;display:grid;gap:14px;justify-items:center;background:linear-gradient(#ffffffd9,#ffffffb8)}
+#end h2{font-size:clamp(34px,10vw,44px)}
+#end .i.sun{width:112px;height:112px}
+#link{width:100%;font:16px var(--ui);direction:ltr;text-align:center;padding:10px;border:1px solid #7c86a3;border-radius:14px;background:#fff;color:var(--ink)}
+#note{min-height:26px;margin:0;color:var(--soft)}
+
+/* القارئ */
+#reader{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:10px}
+#bar{display:flex;gap:5px;height:5px}
+#bar span{border-radius:4px;background:#0f1a3c80;box-shadow:0 0 0 1px #ffffff70;overflow:hidden}
+#bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#fff,#fff3cf);transform-origin:right;transition:transform .5s}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#where{min-height:40px;font-size:15px;padding:0 18px;cursor:default}
+#stage{position:relative;height:100%}
+.card{height:100%;display:flex;flex-direction:column;padding:9px;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.plate{position:relative;flex:1;display:flex;flex-direction:column;border-radius:26px;corner-shape:squircle;overflow:hidden;
+  background:#fdfcfad9;box-shadow:inset 0 0 0 1px #ffffffc4,inset 0 2px 5px #1b28501a}
+.glow{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .7s;
+  background:radial-gradient(120% 90% at 50% 45%,transparent 45%,var(--tone) 160%),linear-gradient(transparent 68%,color-mix(in srgb,var(--tone) 42%,transparent))}
+.card::after{content:"";position:absolute;inset:0;border-radius:inherit;corner-shape:inherit;pointer-events:none;opacity:0;transition:opacity .7s;
+  box-shadow:0 0 0 1.5px color-mix(in srgb,var(--tone) 60%,#fff),0 0 18px 2px var(--tone)}
+.card .glow,.card::after{opacity:calc(var(--lit,0)*.9)}
+.card.done .glow{opacity:.42}.card.done::after{opacity:.5}
+.card.flash .glow,.card.flash::after{opacity:1}
+.text{position:relative;flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:22px 20px;display:flex;flex-direction:column}
+.text>div{margin:auto 0;width:100%}
+.dhikr{font:calc(25px*var(--fs))/2.05 var(--dhikr);text-align:center;text-wrap:pretty;margin:0}
+.name{font:400 24px/1.6 var(--dhikr);text-align:center;margin:0 0 8px;color:var(--deep)}
+.foot{position:relative;padding:12px 12px 16px;display:grid;justify-items:center;gap:8px;border-top:1px solid #1b285014}
+.foot::before{content:"";position:absolute;inset:-15px 0 auto;height:14px;pointer-events:none;opacity:0;background:radial-gradient(50% 100% at 50% 100%,#1b28502e,transparent)}
+.foot.more::before{opacity:1}
+.count{display:grid;justify-items:center;gap:8px;border-radius:24px;padding:4px 14px;min-width:200px}
+.label{display:flex;align-items:center;justify-content:center;gap:6px;min-height:28px;color:var(--soft);font-weight:600}
+.done .label{color:var(--ink)}
+.beads{display:flex;align-items:center;justify-content:center;position:relative;gap:clamp(5px,2vw,12px)}
+.beads::before{content:"";position:absolute;inset-inline:-14px;top:50%;height:1.5px;background:#59637f70}
+.bead{position:relative;width:34px;height:34px;border-radius:50%;
+  background:radial-gradient(circle at 34% 26%,#fff 0 9%,#ffffff00 24%),radial-gradient(circle at 60% 78%,#fff 0,#c3cee4 38%,#8f9dbd 100%);
+  box-shadow:inset 0 0 0 1px #6d7b9d,inset 0 -5px 8px -3px #fff,0 4px 8px -3px #14205080}
+.bead::after{content:"";position:absolute;inset:0;border-radius:50%;opacity:0;transition:opacity .45s;
+  background:radial-gradient(circle at 34% 26%,#fff 0 11%,#ffffff00 28%),radial-gradient(circle at 56% 66%,#fffbe8 0,var(--tone) 56%,color-mix(in srgb,var(--tone) 70%,#3a2200) 100%);
+  box-shadow:0 0 16px 2px var(--tone),inset 0 0 0 1px color-mix(in srgb,var(--tone) 60%,#3a2200)}
+.bead.on::after{opacity:1}
+.beads.one .bead{width:46px;height:46px}
+.ring{position:relative;width:clamp(150px,27vh,212px);aspect-ratio:1;display:grid;place-items:center}
+.ring svg{position:absolute;inset:0;width:100%;height:100%}
+.ring .arc{transition:stroke-dashoffset .25s}
+.ring b{position:relative;font-size:clamp(46px,9vh,64px);line-height:1;font-weight:600;font-variant-numeric:tabular-nums}
+.ring.pulse{animation:pulse .6s ease}
+@keyframes pulse{40%{transform:scale(1.05);filter:drop-shadow(0 0 14px var(--tone))}}
+
+/* صفحات المصحف */
+.mushaf .plate{background:#fffcf3e8}
+.frame{position:absolute;inset:7px;border:22px solid transparent;pointer-events:none}
+.mushaf .text{padding:12px 14px;margin:27px 27px 0}
+.mushaf .foot{margin:0 29px 27px;padding:10px 0 4px}
+.mushaf .count{padding:4px}
+.head{position:relative;height:58px;margin:0 auto 6px;width:min(100%,300px);display:grid;place-items:center}
+.head svg{position:absolute;inset:0;width:100%;height:100%}
+.head h2{position:relative;font-size:23px;line-height:1.5;color:var(--ink)}
+.quran{font:calc(28px*var(--fs))/2.25 var(--quran);text-align:center;margin:0}
+.quran.bsm{line-height:2.1}
+.nw{white-space:nowrap}
+.ay{position:relative;display:inline-grid;place-items:center;width:1.25em;height:1.25em;vertical-align:middle;margin-inline:.16em .1em}
+.ay svg{position:absolute;inset:0;width:100%;height:100%}
+.ay span{position:relative;font:600 .44em/1 var(--ui);color:var(--ink)}
+.ay.long span{font-size:.36em}
+#surahs{height:calc(100% + 20px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;margin:-10px -14px;padding:10px 14px;scrollbar-width:none}
+#surahs::-webkit-scrollbar{display:none}
+#surahs .card{height:auto;min-height:calc(100% - 14px);margin-bottom:18px}
+#surahs .card:last-child{margin-bottom:6px;min-height:100%}
+#surahs .text{overflow:visible}
+[data-tone=ikhlas]{--tone:#e6a72f;--deep:#7c4f06}
+[data-tone=falaq]{--tone:#f07f9b;--deep:#8f2846}
+[data-tone=nas]{--tone:#43b0e8;--deep:#0b567f}
+
+/* لوحة المصدر */
+dialog.glass{position:fixed;border:0;padding:12px 24px calc(var(--b) + 22px);width:100%;max-width:600px;margin:auto auto 0;color:var(--ink);border-radius:34px 34px 0 0;corner-shape:squircle squircle square square;
+  background:linear-gradient(#fffffff5,#ffffffe6)}
+dialog::backdrop{background:#0b143466}
+dialog[open]{animation:up .3s ease}
+@keyframes up{from{transform:translateY(60%);opacity:0}}
+dialog h3{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:18px}
+dialog p{margin:0 0 18px;font-size:18px;line-height:1.9}
+dialog .pill{width:100%;background:#fff}
+@media(max-width:350px){.mushaf .text{padding-inline:0;margin-inline:25px}.head{margin-inline:-4px;width:auto}.head h2{font-size:18px}.quran.bsm{letter-spacing:0;font-size:calc(28px*var(--fs))}}
+@media(max-height:620px){.foot{padding-block:8px 10px}.mushaf .foot{padding-block:4px 0}#home{padding-top:calc(var(--t) + 4vh);padding-bottom:calc(var(--b) + 4vh)}}
+.plain-in{animation:in .3s ease}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gGold" x1=".2" y1="0" x2=".75" y2="1"><stop stop-color="#fff6cf"/><stop offset=".45" stop-color="#ffc64d"/><stop offset="1" stop-color="#c9760f"/></linearGradient>
+    <linearGradient id="gBlue" x1=".2" y1="0" x2=".75" y2="1"><stop stop-color="#e3f1ff"/><stop offset=".5" stop-color="#5f93dd"/><stop offset="1" stop-color="#23468f"/></linearGradient>
+    <linearGradient id="gRose" x1=".2" y1="0" x2=".75" y2="1"><stop stop-color="#ffe9ee"/><stop offset=".5" stop-color="#ee86a0"/><stop offset="1" stop-color="#a83a5b"/></linearGradient>
+    <linearGradient id="gShine" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity=".05"/></linearGradient>
+    <radialGradient id="gBack" cx=".5" cy=".95" r=".7"><stop stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  </defs>
+  <symbol id="sun" viewBox="0 0 48 48">
+    <g fill="url(#gGold)" stroke="#fff" stroke-opacity=".55" stroke-width=".6">
+      <g id="rays"><rect x="21.6" y="2" width="4.8" height="9" rx="2.4"/><rect x="21.6" y="37" width="4.8" height="9" rx="2.4"/></g>
+      <use href="#rays" transform="rotate(45 24 24)"/><use href="#rays" transform="rotate(90 24 24)"/><use href="#rays" transform="rotate(135 24 24)"/>
+      <circle cx="24" cy="24" r="11"/></g>
+    <circle cx="24" cy="24" r="10.4" fill="url(#gBack)"/><ellipse cx="22.4" cy="18.6" rx="6.6" ry="3.9" fill="url(#gShine)"/>
+  </symbol>
+  <symbol id="moon" viewBox="0 0 48 48">
+    <path d="M30.5 5.2A19.4 19.4 0 1 0 43 32.4 16.6 16.6 0 0 1 30.5 5.2Z" fill="url(#gGold)" stroke="#fff" stroke-opacity=".7" stroke-width=".7"/>
+    <path d="M40.6 34.6A19.4 19.4 0 0 1 9 36c9 8 23 7.600 31.600-1.400Z" fill="#fff" opacity=".4"/>
+    <path d="M24.500 7.500C12 9 6.500 19.500 9.300 28.500c1 1.800 2.400 1 2.200-.8C10.800 19 15 11.600 24.800 9.300c1.500-.5 1.200-1.900-.3-1.800Z" fill="url(#gShine)"/>
+  </symbol>
+  <symbol id="misbaha" viewBox="0 0 48 48">
+    <path d="M24 5.500c11 0 17 6.500 17 14.500S34 34 24 34 7 28 7 20 13 5.500 24 5.500ZM24 34v6" fill="none" stroke="#cfdcf5" stroke-width="1.300"/>
+    <g fill="url(#gBlue)" stroke="#fff" stroke-opacity=".5" stroke-width=".5"><circle cx="24" cy="6" r="4"/><circle cx="33.800" cy="8.600" r="4"/><circle cx="40.300" cy="16" r="4"/><circle cx="39.500" cy="25.600" r="4"/><circle cx="33" cy="32" r="4"/><circle cx="14.200" cy="8.600" r="4"/><circle cx="7.700" cy="16" r="4"/><circle cx="8.500" cy="25.600" r="4"/><circle cx="15" cy="32" r="4"/></g>
+    <circle cx="24" cy="34" r="4.600" fill="url(#gGold)"/><path d="M21.700 39h4.600l1.500 8h-7.600z" fill="url(#gGold)"/>
+    <g fill="#fff" opacity=".85"><circle cx="22.800" cy="4.700" r="1.200"/><circle cx="32.600" cy="7.300" r="1.200"/><circle cx="39.100" cy="14.700" r="1.200"/><circle cx="38.300" cy="24.300" r="1.200"/><circle cx="31.800" cy="30.700" r="1.200"/><circle cx="13" cy="7.300" r="1.200"/><circle cx="6.500" cy="14.700" r="1.200"/><circle cx="7.300" cy="24.300" r="1.200"/><circle cx="13.800" cy="30.700" r="1.200"/><circle cx="22.600" cy="32.400" r="1.400"/></g>
+  </symbol>
+  <symbol id="book" viewBox="0 0 48 48">
+    <path d="M4 13c0-2 1.500-3.200 3.500-3.200C14 9.800 20 11 24 15c4-4 10-5.200 16.500-5.200 2 0 3.500 1.200 3.500 3.200v23c0 1.700-1.300 2.800-3 2.800-6 0-12.500.700-17 4.200-4.500-3.500-11-4.200-17-4.200-1.700 0-3-1.100-3-2.800Z" fill="url(#gBlue)"/>
+    <path d="M7.500 9.500C14 9 20.500 10 24 14v24.500c-4.500-3-10.500-4-16.500-4Z" fill="#fff" opacity=".94"/><path d="M40.500 9.500C34 9 27.500 10 24 14v24.500c4.500-3 10.500-4 16.500-4Z" fill="#dce8fb"/>
+    <path d="M12 16.500c3 0 5.500.500 8 1.800M12 22c3 0 5.500.500 8 1.800M36 16.500c-3 0-5.500.500-8 1.800M36 22c-3 0-5.500.500-8 1.800" stroke="#3f6cb8" stroke-width="1.800" stroke-linecap="round" fill="none"/>
+    <path d="M33 9.600v11l2.700-2 2.800 2V9.400Z" fill="url(#gRose)"/>
+  </symbol>
+  <symbol id="share" viewBox="0 0 48 48">
+    <path d="M14 24 34 12M14 24l20 12" stroke="url(#gBlue)" stroke-width="4.500"/><path d="M14 23 34 11" stroke="#fff" stroke-opacity=".6" stroke-width="1.200"/>
+    <g fill="url(#gBlue)" stroke="#fff" stroke-opacity=".6" stroke-width=".6"><circle cx="35" cy="11.500" r="7.500"/><circle cx="35" cy="36.500" r="7.500"/></g><circle cx="13" cy="24" r="8.500" fill="url(#gGold)"/>
+    <g fill="url(#gShine)"><ellipse cx="34.300" cy="8.300" rx="4.500" ry="2.700"/><ellipse cx="34.300" cy="33.300" rx="4.500" ry="2.700"/><ellipse cx="12.200" cy="20.300" rx="5" ry="3"/></g>
+  </symbol>
+  <symbol id="undo" viewBox="0 0 48 48">
+    <path d="M17 15h11.500a11.500 11.500 0 0 1 0 23H17" fill="none" stroke="#173672" stroke-width="7.500" stroke-linecap="round"/>
+    <path d="M17 15h11.500a11.500 11.500 0 0 1 0 23H17" fill="none" stroke="url(#gBlue)" stroke-width="6" stroke-linecap="round"/>
+    <path d="M19 4.500v21c0 1.700-1.700 2.500-3 1.400L4.800 16.500a2 2 0 0 1 0-3L16 3.100c1.300-1.100 3-.300 3 1.400Z" fill="url(#gBlue)" stroke="#173672" stroke-width=".8"/>
+    <path d="M7.500 14.300 16 6.500v5.200c4 1.200 9 .800 13 .900 3.500.200 6 1.600 7.500 3.600" stroke="#fff" stroke-width="1.600" stroke-linecap="round" fill="none" opacity=".85"/>
+  </symbol>
+  <symbol id="check" viewBox="0 0 48 48">
+    <circle cx="24" cy="24" r="20" fill="url(#gGold)" stroke="#9a5a08" stroke-width=".8"/><circle cx="24" cy="24" r="19" fill="url(#gBack)"/>
+    <ellipse cx="22" cy="13.500" rx="12" ry="6.500" fill="url(#gShine)"/><path d="m14.500 25 6.800 7 12.500-14.500" fill="none" stroke="#4a2a00" stroke-width="4.600" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+</svg>
+
+<div id="sky" aria-hidden="true">
+  <i id="night"></i><i id="rose"></i><i id="gold"></i>
+  <svg id="stars" viewBox="0 0 400 300" preserveAspectRatio="xMidYMin slice" fill="#fff"><g opacity=".85"><circle cx="48" cy="62" r="1.300"/><circle cx="330" cy="40" r="1.500"/><circle cx="92" cy="22" r=".9"/><circle cx="292" cy="112" r="1"/><circle cx="366" cy="150" r="1.200"/><circle cx="28" cy="164" r="1"/></g><g opacity=".5"><circle cx="140" cy="48" r=".8"/><circle cx="250" cy="26" r=".9"/><circle cx="72" cy="122" r=".8"/><circle cx="318" cy="196" r=".9"/><circle cx="110" cy="210" r=".7"/><circle cx="208" cy="14" r=".7"/><circle cx="382" cy="84" r=".8"/></g></svg>
+  <div id="orb"></div>
+  <svg id="hills" viewBox="0 0 800 260" preserveAspectRatio="xMidYMax slice"><path d="M0 200h800v60H0z" fill="#0e1b40"/><g transform="translate(0 -56)">
+    <path d="M0 120C90 70 150 96 230 78s140 34 220 14 120-54 200-30 110 40 150 26v172H0Z" fill="#20356b" opacity=".32"/>
+    <path d="M0 172c70-36 150-44 240-18s150 10 230-10 210-34 330 14v102H0Z" fill="#172a5a" opacity=".5"/>
+    <g fill="#0e1b40"><path d="M0 214c110-30 210-30 320-16s300 20 480-14v76H0Z"/>
+      <path transform="translate(-62 1)" d="M472 206v-28h12c0-18 10-27 25-35 15 8 25 17 25 35h12v28Zm36-63h2v-11h-2ZM560 206v-76l-3-3v-5h4v-13l5-11 5 11v13h4v5l-3 3v76Z"/></g></g>
+  </svg>
+</div>
+
+<main id="app">
+  <section class="screen" id="home">
+    <div class="hero"><svg class="i" aria-hidden="true"><use href="#moon"/></svg><h1>أذكار الصباح</h1>
+      <p><svg class="i" aria-hidden="true"><use href="#misbaha"/></svg><span id="total"></span></p></div>
+    <button class="glass pill big" id="start">ابدأ</button>
+  </section>
+
+  <section class="screen" id="reader" hidden>
+    <div id="bar" role="progressbar" aria-label="التقدم" aria-valuemin="0" aria-valuemax="100"></div>
+    <div class="row">
+      <button class="glass pill round" id="undoB" aria-label="تراجع عن آخر ضغطة"><svg class="i" aria-hidden="true"><use href="#undo"/></svg></button>
+      <div class="glass pill" id="where"></div>
+      <button class="glass pill round" id="size" aria-label="حجم الخط"><span aria-hidden="true" style="font:28px/1 var(--dhikr)">أ<sup style="font:600 15px var(--ui)">+</sup></span></button>
+    </div>
+    <div id="stage"></div>
+    <nav class="row" aria-label="التنقل بين الأذكار">
+      <button class="glass pill" id="prev" style="min-width:104px">السابق</button>
+      <button class="glass pill round" id="srcB" aria-label="المصدر" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#book"/></svg></button>
+      <button class="glass pill" id="next" style="min-width:104px">التالي</button>
+    </nav>
+  </section>
+
+  <section class="screen" id="end" hidden>
+    <div class="glass box">
+      <svg class="i sun" aria-hidden="true"><use href="#sun"/></svg>
+      <h2 id="endT" tabindex="-1">تقبّل الله منك</h2>
+      <button class="glass pill big" id="shareB"><svg class="i" aria-hidden="true"><use href="#share"/></svg>مشاركة</button>
+      <button class="glass pill big" id="again"><svg class="i" aria-hidden="true"><use href="#undo"/></svg>إعادة</button>
+      <p id="note" role="status"></p>
+      <input id="link" readonly hidden aria-label="رابط الصفحة">
+    </div>
+  </section>
+</main>
+<dialog id="sheet" class="glass" aria-labelledby="srcH"><h3 id="srcH"><svg class="i" aria-hidden="true"><use href="#book"/></svg>المصدر</h3><p id="srcT"></p><button class="glass pill" id="closeB">إغلاق</button></dialog>
+<div class="sr" id="live" role="status"></div>
+
+<script>
+{
+const DATA = /*CONTENT*/;
+const SHARE_URL = "/*SHARE_URL*/";
+const items = DATA.items, $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const icon = (n, c = "") => `<svg class="i ${c}" aria-hidden="true"><use href="#${n}"/></svg>`;
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const buzz = p => { try { navigator.vibrate?.(p); } catch {} };
+const TONES = { ikhlas: "#a87413", falaq: "#c24e70", nas: "#1f7fb5" };
+
+/* التقدم المحفوظ: عدّاد لكل ذكر بمعرّفه، فيبقى صالحًا لو أضيفت أذكار لاحقًا */
+const KEY = "azkar-sabah", SIZE = "azkar-size";
+const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].join("-"); };
+const fresh = () => ({ day: today(), at: items[0].n, end: false, n: {} });
+const load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+let S = load(KEY);
+if (!S || S.day !== today() || !S.n) S = fresh();
+const save = () => store(KEY, S);
+
+/* وحدات العد: كل ذكر وحدة واحدة، إلا السور فلكل سورة وحدتها */
+const units = it => it.surahs ? it.surahs.map(s => `${it.n}.${s.id}`) : [`${it.n}`];
+const got = u => Math.min(S.n[u] || 0, items[idxOf(u)].count);
+const idxOf = u => items.findIndex(i => String(i.n) === String(u).split(".")[0]);
+const frac = it => units(it).reduce((a, u) => a + got(u), 0) / (units(it).length * it.count);
+const full = it => frac(it) === 1;
+const groups = [];
+items.forEach(it => { const g = groups.at(-1); g && g.count === it.count ? g.items.push(it) : groups.push({ count: it.count, items: [it] }); });
+const TIMES = { 1: "مرة واحدة", 3: "3 مرات", 7: "7 مرات", 100: "100 مرة" };
+const times = c => TIMES[c] || (c <= 10 ? `${c} مرات` : `${c} مرة`);
+
+let cur = Math.max(0, items.findIndex(i => i.n === S.at)), timer = 0, view = "home", history = [];
+
+/* ---------- الرسم ---------- */
+const svgUri = t => encodeURIComponent(t).replace(/'/g, '%27');
+const frameUri = c => `url("data:image/svg+xml,${svgUri(`<svg xmlns='http://www.w3.org/2000/svg' width='66' height='66' fill='none' stroke='${c}' stroke-width='1'><g id='c'><path d='M4 4h14v14H4z'/><path d='M11 1.100 20.900 11 11 20.900 1.100 11z'/><circle cx='11' cy='11' r='3.200' fill='${c}' fill-opacity='.35'/></g><use href='#c' x='44'/><use href='#c' y='44'/><use href='#c' x='44' y='44'/><g id='e'><path d='M22 5h22M22 17h22'/><path d='M22 11 33 5l11 6-11 6z'/><path d='M33 8.500l2.500 2.500-2.500 2.500-2.500-2.500z' fill='${c}' fill-opacity='.45'/></g><use href='#e' y='44'/><use href='#e' transform='matrix(0 1 1 0 0 0)'/><use href='#e' transform='matrix(0 1 1 0 44 0)'/></svg>`)}")`;
+const frame = c => `<div class="frame" aria-hidden="true" style='border-image:${frameUri(c)} 22 round'></div>`;
+const head = (t, c) => `<div class="head"><svg viewBox="0 0 300 58" fill="none" stroke="${c}" aria-hidden="true"><path d="M34 7h232c4 10 12 18 24 22-12 4-20 12-24 22H34C30 41 22 33 10 29 22 25 30 17 34 7Z" fill="#fff" fill-opacity=".7" stroke-width="1.400"/><path d="M42 12h216c4 8 10 13 18 17-8 4-14 9-18 17H42c-4-8-10-13-18-17 8-4 14-9 18-17Z" stroke-opacity=".5"/><g fill="${c}" fill-opacity=".3"><path d="M44 19h20v20H44zM54 14.900 68.100 29 54 43.100 39.900 29z"/><path d="M236 19h20v20h-20zM246 14.900 260.100 29 246 43.100 231.900 29z"/></g><circle cx="54" cy="29" r="4" fill="#fff"/><circle cx="246" cy="29" r="4" fill="#fff"/></svg><h2>${esc(t)}</h2></div>`;
+const arabicDigits = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
+const mark = (n, c) => `<span class="ay${n > 99 ? " long" : ""}" role="img" aria-label="آية ${n}"><svg viewBox="0 0 40 40" fill="#fff" fill-opacity=".75" stroke="${c}" stroke-width="1.300" aria-hidden="true"><path d="M6.500 6.500h27v27h-27z"/><path d="M20 .900 39.100 20 20 39.100.900 20z"/><circle cx="20" cy="20" r="12.500" fill="#fffdf6" fill-opacity="1"/></svg><span aria-hidden="true">${arabicDigits(n)}</span></span>`;
+/* الكلمة الأخيرة وعلامة الآية لا تنفصلان عند نهاية السطر */
+const ayah = (t, n, c) => { const k = t.lastIndexOf(" ") + 1; return `${esc(t.slice(0, k))}<span class="nw">${esc(t.slice(k))}${mark(n, c)}</span>`; };
+
+const R = 90, C = 2 * Math.PI * R;
+const counter = (u, count) => {
+  const body = count <= 10
+    ? `<span class="beads${count === 1 ? " one" : ""}">${`<i class="bead"></i>`.repeat(count)}</span>`
+    : `<span class="ring"><svg viewBox="0 0 200 200" fill="none"><circle cx="100" cy="100" r="80" fill="#fff" fill-opacity=".6"/><circle cx="100" cy="100" r="${R}" stroke="#1b285026" stroke-width="14"/><circle class="arc" cx="100" cy="100" r="${R}" stroke="url(#gGold)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${C}" transform="rotate(-90 100 100)"/><circle cx="100" cy="100" r="96" stroke="#fff" stroke-opacity=".8"/></svg><b></b></span>`;
+  return `<div class="foot"><button class="count">${body}<span class="label"></span></button></div>`;
+};
+const page = (u, count, inner, tone, name) => `<article class="card glass${tone ? " mushaf" : ""}" data-u="${u}" ${tone ? `data-tone="${tone}"` : ""} tabindex="-1" aria-label="${esc(name)}"><div class="plate"><div class="glow"></div>${tone ? frame(TONES[tone]) : ""}<div class="text"><div>${inner}</div></div>${counter(u, count)}</div></article>`;
+
+const draw = () => {
+  const it = items[cur], st = $("stage");
+  if (it.surahs) st.innerHTML = `<div id="surahs">${it.surahs.map(s => page(`${it.n}.${s.id}`, it.count,
+      `${head(s.name, TONES[s.id])}<p class="quran bsm">${esc(DATA.basmala)}</p><p class="quran">${s.ayat.map((a, i) => ayah(a, i + 1, TONES[s.id])).join(" ")}</p>`, s.id, s.name)).join("")}</div>`;
+  else if (it.type === "ayah") st.innerHTML = page(it.n, it.count, `${head(it.title, TONES.ikhlas)}<p class="quran">${ayah(it.text, it.ayah, TONES.ikhlas)}</p>`, "ikhlas", it.title);
+  else {
+    st.innerHTML = page(it.n, it.count, `${it.title ? `<h2 class="name">${esc(it.title)}</h2>` : ""}<p class="dhikr">${esc(it.text)}</p>`, "", it.title || `الذكر ${cur + 1}`);
+    st.firstChild.querySelector(".text>div").classList.add("plain-in");
+  }
+  st.querySelectorAll(".card").forEach(paint);
+  st.querySelectorAll(".text").forEach(t => { t.onscroll = () => more(t); more(t); });
+  if (it.surahs) { const k = it.surahs.findIndex(s => got(`${it.n}.${s.id}`) < it.count); if (k > 0) toCard(st.querySelectorAll(".card")[k], true); }
+};
+const more = t => t.nextElementSibling.classList.toggle("more", t.scrollHeight - t.scrollTop - t.clientHeight > 6);
+const toCard = (card, now) => { const b = $("surahs"); b.scrollTo({ top: card.offsetTop - b.firstChild.offsetTop, behavior: now || calm.matches ? "auto" : "smooth" }); };
+
+const paint = card => {
+  const u = card.dataset.u, count = items[idxOf(u)].count, n = got(u), done = n >= count;
+  card.classList.toggle("done", done);
+  card.style.setProperty("--lit", count <= 10 && count > 1 ? n / count : 0);
+  card.querySelectorAll(".bead").forEach((b, i) => b.classList.toggle("on", i < n));
+  const arc = card.querySelector(".arc");
+  if (arc) { arc.style.strokeDashoffset = C * (1 - n / count); arc.style.opacity = n ? 1 : 0; card.querySelector("b").textContent = n; }
+  const text = done ? "تم" : n ? `${n} من ${count}` : times(count);
+  card.querySelector(".label").innerHTML = (done ? icon("check") : "") + `<span>${text}</span>`;
+  card.querySelector(".count").setAttribute("aria-label", done ? `${card.getAttribute("aria-label")}: تم` : `احسب قراءة. ${text}`);
+};
+
+const clamp = x => Math.max(0, Math.min(1, x));
+const sky = () => {
+  const p = view === "home" ? 0 : view === "end" ? 1 : (cur + frac(items[cur])) / items.length, st = $("sky").style;
+  st.setProperty("--rose", clamp(p * 2)); st.setProperty("--day", clamp(p * 2 - 1));
+  st.setProperty("--stars", clamp(1 - p * 3)); st.setProperty("--sun", p);
+};
+const chrome = () => {
+  const it = items[cur];
+  $("bar").innerHTML ||= groups.map(g => `<span style="flex:${Math.max(g.items.length, 2)}"><i></i></span>`).join("");
+  [...$("bar").querySelectorAll("i")].forEach((b, k) => b.style.transform = `scaleX(${groups[k].items.reduce((a, i) => a + frac(i), 0) / groups[k].items.length})`);
+  const all = items.reduce((a, i) => a + frac(i), 0) / items.length;
+  $("bar").setAttribute("aria-valuenow", Math.round(all * 100));
+  $("bar").setAttribute("aria-valuetext", `الذكر ${cur + 1} من ${items.length}`);
+  $("where").textContent = `${cur + 1} من ${items.length} · ${times(it.count)}`;
+  $("prev").disabled = cur === 0;
+  $("undoB").disabled = !history.length && !units(it).some(got);
+  sky();
+};
+
+const show = v => {
+  view = v;
+  for (const s of ["home", "reader", "end"]) $(s).hidden = s !== v;
+  if (v === "reader") { draw(); chrome(); } else sky();
+};
+const say = t => { $("live").textContent = t; };
+const go = (k, focus) => {
+  clearTimeout(timer);
+  if (k < 0) return;
+  if ($("sheet").open) $("sheet").close();
+  if (k >= items.length) { S.end = true; save(); show("end"); $("endT").focus({ preventScroll: true }); return; }
+  cur = k; S.at = items[k].n; S.end = false; save(); show("reader");
+  if (focus) $("stage").querySelector(".card").focus({ preventScroll: true });
+  say(`الذكر ${k + 1} من ${items.length}، ${times(items[k].count)}`);
+};
+
+/* ---------- العد ---------- */
+const tap = card => {
+  const u = card.dataset.u, k = idxOf(u), it = items[k];
+  if (got(u) >= it.count) return;
+  S.n[u] = got(u) + 1; history.push(u); if (history.length > 300) history.shift();
+  save(); paint(card); chrome();
+  const n = S.n[u];
+  if (n < it.count) {
+    buzz(8);
+    if (it.count <= 10) say(`${n} من ${it.count}`);
+    else if (n % 33 === 0) { say(`${n} من ${it.count}`); buzz([14, 50, 14]); const r = card.querySelector(".ring"); r.classList.remove("pulse"); void r.offsetWidth; r.classList.add("pulse"); }
+    return;
+  }
+  buzz(24); say("تم");
+  card.classList.add("flash");
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    card.classList.remove("flash");
+    if (full(it)) return go(k + 1, true);
+    const cards = [...$("stage").querySelectorAll(".card")], i = cards.indexOf(card);
+    const nx = [...cards.slice(i + 1), ...cards.slice(0, i)].find(c => got(c.dataset.u) < it.count);
+    if (nx) { nx.focus({ preventScroll: true }); toCard(nx); }
+  }, 700);
+};
+const undo = () => {
+  clearTimeout(timer);
+  const u = history.pop() || units(items[cur]).findLast(got);
+  if (!u) return;
+  S.n[u] = Math.max(0, got(u) - 1); save();
+  const k = idxOf(u);
+  if (k !== cur) go(k);
+  const card = $("stage").querySelector(`[data-u="${u}"]`);
+  card.classList.remove("flash"); paint(card); chrome();
+  if (items[k].surahs) toCard(card);
+  say(`تراجع، ${got(u)} من ${items[k].count}`);
+};
+
+let swiped = 0, x0 = 0, y0 = 0, multi = false;
+$("stage").addEventListener("click", e => { const c = e.target.closest(".card"); if (c && Date.now() - swiped > 400) tap(c); });
+/* في الواجهة العربية الصفحة التالية على اليسار، فالسحب نحو اليمين يأتي بها */
+const area = $("app");
+area.addEventListener("touchstart", e => { multi = e.touches.length > 1; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+area.addEventListener("touchend", e => {
+  if (multi || view === "home") return;
+  const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+  if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+  swiped = Date.now();
+  if (view === "end") { if (dx < 0) go(items.length - 1); } else go(cur + (dx > 0 ? 1 : -1));
+}, { passive: true });
+
+document.addEventListener("keydown", e => {
+  if (view === "home" || $("sheet").open || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === "ArrowLeft") { if (view === "reader") go(cur + 1); }
+  else if (e.key === "ArrowRight") go(view === "end" ? items.length - 1 : cur - 1);
+  else if (view === "reader" && (e.key === " " || e.key === "Enter") && !e.target.closest("button")) {
+    e.preventDefault(); if (e.repeat) return;
+    const cs = [...$("stage").querySelectorAll(".card")];
+    const c = e.target.closest(".card") || cs.find(c => got(c.dataset.u) < items[cur].count);
+    if (c) tap(c);
+  }
+});
+
+/* ---------- الأزرار ---------- */
+const started = () => !S.end && (Object.values(S.n).some(Boolean) || cur > 0);
+const home = () => { $("start").textContent = started() ? "أكمل من حيث توقفت" : "ابدأ"; show("home"); };
+$("total").textContent = items.length > 10 ? `${items.length} ذكرًا` : `${items.length} أذكار`;
+$("start").onclick = () => { if (!started()) { S = fresh(); cur = 0; } go(cur, true); };
+$("prev").onclick = () => go(cur - 1);
+$("next").onclick = () => go(cur + 1);
+$("undoB").onclick = undo;
+$("again").onclick = () => { S = fresh(); history = []; go(0, true); };
+
+const SIZES = [1, 1.18, 1.36, 1.56]; let z = SIZES.indexOf(load(SIZE)); if (z < 0) z = 0;
+const size = () => { document.documentElement.style.setProperty("--fs", SIZES[z]); $("size").setAttribute("aria-label", `حجم الخط، ${z + 1} من ${SIZES.length}`); $("stage").querySelectorAll(".text").forEach(more); };
+$("size").onclick = () => { z = (z + 1) % SIZES.length; store(SIZE, SIZES[z]); size(); say(`حجم الخط ${z + 1} من ${SIZES.length}`); };
+addEventListener("resize", size);
+
+$("srcB").onclick = () => { $("srcT").textContent = items[cur].source; $("sheet").showModal(); };
+$("closeB").onclick = () => $("sheet").close();
+$("sheet").onclick = e => { if (e.target === $("sheet") && e.clientY < $("sheet").getBoundingClientRect().top) $("sheet").close(); };
+
+$("shareB").onclick = async () => {
+  const url = SHARE_URL || location.href;
+  if (navigator.share) try { await navigator.share({ title: "أذكار الصباح", url }); return; } catch (e) { if (e.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(url); $("note").textContent = "نُسخ الرابط"; }
+  catch { const l = $("link"); l.value = url; l.hidden = false; l.focus(); l.select(); let ok = false; try { ok = document.execCommand("copy"); } catch {} if (ok) { l.hidden = true; $("shareB").focus(); } $("note").textContent = ok ? "نُسخ الرابط" : "انسخ الرابط من هنا"; }
+};
+
+document.addEventListener("visibilitychange", () => { if (!document.hidden && S.day !== today()) { clearTimeout(timer); S = fresh(); cur = 0; history = []; home(); } });
+size(); home();
+}
+</script>
+</body>
+</html>
