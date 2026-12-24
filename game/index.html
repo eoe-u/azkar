@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My Own Life: Qamar Bay</title>
+<meta name="claude:search" content="A playable 3D open-world action game in the browser. Walk, sprint, jump and fight in third person, take cars, bikes and trucks, drive a seaside city with traffic, pedestrians, weather and a day and night cycle, lose the police, and finish six story jobs. Low-poly Levantine city look with a sunset menu. Keyboard and mouse, gamepad or touch.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>
+@font-face{font-family:Lalezar;src:url(fonts/lalezar-latin-400-normal.woff2);unicode-range:U+0000-05FF,U+2000-2FFF}
+@font-face{font-family:Lalezar;src:url(fonts/lalezar-arabic-400-normal.woff2);unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FEFF}
+@font-face{font-family:"Readex Pro";src:url(fonts/readex-pro-latin-400-normal.woff2);font-weight:400;unicode-range:U+0000-05FF,U+2000-2FFF}
+@font-face{font-family:"Readex Pro";src:url(fonts/readex-pro-latin-600-normal.woff2);font-weight:600;unicode-range:U+0000-05FF,U+2000-2FFF}
+@font-face{font-family:"Readex Pro";src:url(fonts/readex-pro-arabic-400-normal.woff2);font-weight:400;unicode-range:U+0600-06FF,U+FB50-FEFF}
+@font-face{font-family:"Readex Pro";src:url(fonts/readex-pro-arabic-600-normal.woff2);font-weight:600;unicode-range:U+0600-06FF,U+FB50-FEFF}
+:root{--bone:#fbeed6;--ink:#2a1226;--pom:#d8344f;--sun:#ffab4a;--sea:#1b7f8c;--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px);--top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--bone);font:400 16px/1.4 "Readex Pro",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+[hidden]{display:none!important}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+
+#load{position:fixed;inset:0;z-index:9;display:grid;place-content:center;gap:14px;text-align:center;background:linear-gradient(#3b1b46,#a63a56 62%,#f08a4e)}
+#load b{font:400 clamp(44px,9vw,84px)/.9 Lalezar,sans-serif}
+#load div{width:min(320px,70vw);height:10px;margin:auto;background:#0004;border-radius:6px;overflow:hidden}
+#lb{display:block;height:100%;width:4%;background:var(--bone);transition:width .3s}
+
+#menu{position:fixed;inset:0;z-index:6;overflow:auto;touch-action:pan-y;display:flex;align-items:center;background:linear-gradient(90deg,#3b1537 0,#3b1537e8 30%,#8b2c4d99 52%,#0000 72%)}
+#menu .in{width:min(620px,100%);padding:max(24px,var(--top)) 24px max(24px,var(--b)) max(clamp(24px,6vw,88px),calc(var(--l) + 20px));margin:auto 0}
+h1{margin:0;font:400 clamp(56px,min(8vw,13vh),104px)/.84 Lalezar,Impact,sans-serif;color:var(--bone);text-shadow:0 5px 0 #7d1f3f}
+h1 span{display:block;font-size:.52em;line-height:1;margin-top:.14em;color:var(--sun);text-shadow:0 3px 0 #7d1f3f}
+#menu p{margin:10px 0 16px;max-width:40ch}
+#play{font:400 32px/1 Lalezar,sans-serif;padding:16px 44px 12px;background:var(--pom);color:#fff;border-radius:6px;box-shadow:0 5px 0 #7d1f3f}
+#play:hover{background:#ea4662}#play:active{transform:translateY(4px);box-shadow:0 1px 0 #7d1f3f}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;align-items:center}
+.row>span{width:74px;font-weight:600}
+.row button{min-height:44px;padding:8px 14px;border-radius:6px;background:#0003;box-shadow:inset 0 0 0 1.5px #fbeed666}
+.row button[aria-pressed=true]{background:var(--bone);color:var(--ink);box-shadow:none;font-weight:600}
+.row input{flex:1;max-width:260px;height:30px;accent-color:var(--sun)}
+dl{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:3px 12px;margin:16px 0 0;font-size:14px;max-width:500px}
+dt{font-weight:600;color:var(--sun)}dd{margin:0}
+body.t dl{display:none}
+@media(max-aspect-ratio:21/20){#menu{align-items:flex-end;background:linear-gradient(#0000 24%,#3b1537d0 50%,#3b1537 66%)}#menu .in{padding-inline:24px;margin:0;padding-top:46vh}}
+@media(max-height:520px){h1{font-size:58px}#menu p,.row{margin-top:10px;margin-bottom:0}#play{margin-top:14px}}
+
+#hud{position:fixed;inset:0;z-index:2;pointer-events:none;text-shadow:0 1px 2px #000a}
+#tr{position:absolute;top:calc(18px + var(--top));right:calc(22px + var(--r));width:216px;text-align:right}
+#cash{font:400 42px/.9 Lalezar,sans-serif;color:var(--sun);-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;font-variant-numeric:tabular-nums}
+#clock{font:400 24px/1 Lalezar,sans-serif;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill}
+.bar{height:13px;margin-top:6px;border-radius:3px;background:#2a1226cc;padding:3px;transition:opacity .3s}
+.bar i{display:block;height:100%;border-radius:1px;transition:width .15s}
+#hp{background:var(--pom)}#ar{background:#cfe0e2}#st{background:var(--sun)}#bust{background:#4f86ff}
+#moons{display:flex;justify-content:flex-end;gap:3px;margin-top:8px}
+#moons svg{width:27px;height:27px;fill:#2a122699;stroke:#fbeed655;stroke-width:1.4}
+#moons svg.on{fill:#fff0c0;stroke:var(--ink)}
+#moons.lost svg.on{animation:bl .7s steps(2) infinite}@keyframes bl{50%{opacity:.25}}
+#moons.pop{animation:pop .4s}@keyframes pop{40%{transform:scale(1.35)}}
+#bl{position:absolute;left:calc(20px + var(--l));bottom:calc(20px + var(--b))}
+#mini{display:block;width:216px;height:168px;border-radius:14px 14px 14px 3px;box-shadow:0 0 0 4px var(--ink),0 0 0 6px var(--bone)}
+#car{position:absolute;right:calc(24px + var(--r));bottom:calc(20px + var(--b));width:150px;height:150px;border-radius:50%;background:radial-gradient(#2a1226d9 62%,#2a1226 64%);box-shadow:0 0 0 3px var(--bone)}
+#car::before{content:"";position:absolute;inset:9px;border-radius:50%;background:conic-gradient(from 240deg,var(--bone) 0 170deg,var(--pom) 170deg 240deg,#0000 240deg);mask:radial-gradient(#0000 66%,#000 67%);-webkit-mask:radial-gradient(#0000 66%,#000 67%)}
+#rpm{position:absolute;left:50%;top:50%;width:0;height:0}
+#rpm::after{content:"";position:absolute;left:-2px;bottom:34px;width:4px;height:32px;background:var(--sun);border-radius:2px}
+#kmh{position:absolute;inset:45px 0 auto;text-align:center;font:400 46px/1 Lalezar,sans-serif}
+#car small{position:absolute;inset:88px 0 auto;text-align:center;font-size:13px}
+#gear{color:var(--sun);font-weight:600}
+#car .bar{position:absolute;left:42px;right:42px;bottom:20px;height:9px;padding:2px}#dmg{background:#8fd0c9}
+.pop3{position:absolute;opacity:0;font:400 30px/1 Lalezar,sans-serif;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}
+.pop3.on{animation:sh 3.6s both}@keyframes sh{0%{opacity:0;transform:translateX(14px)}8%,80%{opacity:1;transform:none}100%{opacity:0}}
+#area{left:calc(20px + var(--l));bottom:calc(204px + var(--b));color:var(--bone)}
+#vname{right:calc(24px + var(--r));bottom:calc(186px + var(--b));color:var(--sun)}
+#radio{top:calc(20px + var(--top));left:0;right:0;text-align:center;color:var(--sun)}
+#toast{left:0;right:0;top:46%;text-align:center;font-size:44px}
+#goal{position:absolute;left:calc(20px + var(--l));top:calc(20px + var(--top));max-width:min(340px,40vw);padding:10px 14px;background:#2a1226d9;border-radius:3px 12px 12px 12px;font-weight:600;font-variant-numeric:tabular-nums}
+#prompt{position:absolute;left:50%;bottom:calc(84px + var(--b));transform:translateX(-50%);padding:9px 16px;background:var(--bone);color:var(--ink);font-weight:600;border-radius:6px;text-shadow:none;white-space:nowrap}
+#sub{position:absolute;left:50%;bottom:calc(20px + var(--b));transform:translateX(-50%);width:min(600px,calc(100% - 620px));min-width:min(340px,90vw);text-align:center;font-size:18px;text-shadow:0 0 5px #000,0 1px 2px #000}
+#sub b{color:var(--sun)}
+.say{position:absolute;left:0;top:0;max-width:230px;padding:6px 11px;background:#fff8e8;color:var(--ink);border-radius:12px 12px 12px 2px;font-size:14px;text-shadow:none;text-align:center}
+#mark{position:absolute;left:0;top:0;padding:3px 9px;background:var(--pom);border-radius:4px;font-weight:600;font-size:14px}
+#mark::after{content:"";position:absolute;left:50%;top:100%;margin-left:-6px;border:6px solid #0000;border-top-color:var(--pom)}
+#banner{position:absolute;inset:26% 0 auto;text-align:center;opacity:0;transform:scale(1.1);transition:.35s}
+#banner.on{opacity:1;transform:none}
+#banner strong{display:block;font:400 clamp(48px,8vw,96px)/.9 Lalezar,sans-serif;color:var(--bone);-webkit-text-stroke:9px var(--ink);paint-order:stroke fill}
+#banner span{font:400 28px/1.3 Lalezar,sans-serif;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}
+#banner.win strong{color:var(--sun)}#banner.lose strong{color:#ff5a74}
+#hurt{position:absolute;inset:0;opacity:0;box-shadow:inset 0 0 130px 30px #c4122f}
+#hurt.on{animation:hu .6s}@keyframes hu{0%{opacity:.75}}
+#fade{position:fixed;inset:0;z-index:4;background:#1a0a18;opacity:0;pointer-events:none;transition:opacity .7s}#fade.on{opacity:1}
+#mapb{position:fixed;inset:0;z-index:5;width:100%;display:grid;place-content:center;justify-items:center;gap:12px;background:#2a1226e6}
+#mapb canvas{border-radius:10px;box-shadow:0 0 0 4px var(--bone)}
+
+#touch{position:fixed;inset:0;z-index:3;touch-action:none}
+#look{position:absolute;inset:0 0 0 42%}#stick{position:absolute;inset:30% 58% 0 0}
+#base{position:absolute;left:calc(92px + var(--l));top:calc(100% - 96px - var(--b));width:112px;height:112px;margin:-56px;border-radius:50%;background:#2a122666;box-shadow:inset 0 0 0 2px #fbeed699;opacity:.65}
+#base.on{opacity:1}#nub{position:absolute;inset:30px;border-radius:50%;background:var(--bone)}
+.tb{position:absolute;width:64px;height:64px;border-radius:50%;background:#2a1226a6;box-shadow:inset 0 0 0 2px #fbeed6aa;color:var(--bone);font:600 13px/1 "Readex Pro",sans-serif;padding:0;touch-action:none}
+.tb.on{background:var(--bone);color:var(--ink)}
+.tb[style*="--x"]{right:calc(var(--x)*1px + var(--r));bottom:calc(var(--y)*1px + var(--b))}
+.big{width:80px;height:80px;font-size:15px}
+#tcar{--x:200!important;--y:20}#tuse,#thorn{--x:200!important;--y:94}
+.drv{display:none}.driving .drv{display:block}.driving .ft{display:none}
+#tt{position:absolute;top:calc(12px + var(--top));left:50%;transform:translateX(-50%);display:flex;gap:8px}#tt .tb{position:static;width:auto;height:44px;padding:0 14px;border-radius:22px}
+body.t #bl{bottom:auto;top:calc(14px + var(--top));left:calc(14px + var(--l))}body.t #mini{width:132px;height:103px}
+body.t #tr{transform:scale(.72);transform-origin:100% 0;right:calc(12px + var(--r));top:calc(12px + var(--top))}
+body.t #goal{top:calc(130px + var(--top));left:calc(12px + var(--l));font-size:14px;max-width:min(230px,42vw)}body.t #area{bottom:auto;top:calc(70px + var(--top));left:0;right:0;text-align:center}
+body.t #car{transform:scale(.6);transform-origin:50% 100%;right:auto;left:calc(50% - 75px);bottom:calc(10px + var(--b))}body.t #vname{bottom:auto;top:calc(104px + var(--top));left:0;right:0;text-align:center}body.t #radio{top:calc(140px + var(--top))}
+body.t #prompt{bottom:calc(112px + var(--b));font-size:14px}body.t #sub{bottom:auto;top:calc(196px + var(--top));font-size:15px;width:min(520px,88vw)}
+@media(orientation:portrait){#tcar{--x:28!important;--y:190}#tuse,#thorn{--x:112!important;--y:168}body.t #prompt{bottom:calc(268px + var(--b))}body.t #sub{bottom:calc(272px + var(--b));top:auto}body.t #area{top:calc(240px + var(--top))}body.t #vname{top:calc(272px + var(--top))}body.t #banner strong{font-size:52px;-webkit-text-stroke-width:7px}body.t #banner{inset:32% 0 auto}#tt{top:calc(150px + var(--top));left:auto;right:calc(12px + var(--r));transform:none;flex-direction:column}body.t #car{bottom:calc(250px + var(--b))}}
+@media(prefers-reduced-motion:reduce){#moons.pop,.pop3.on{animation-duration:3.6s}#moons.lost svg.on{animation:none;opacity:.5}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="view" aria-label="Game view"></canvas>
+<div id="load"><b>My Own Life</b><div><i id="lb"></i></div><span id="lt">Opening the bay</span></div>
+
+<div id="menu" hidden><div class="in">
+  <h1>My Own Life<span>Qamar Bay</span></h1>
+  <p>A city by the sea, a garage that asks no questions, and every car within reach. The bay is open. Go anywhere.</p>
+  <button id="play">Play</button>
+  <div class="row"><span>Outfit</span><button data-fit="polo">Olive polo</button><button data-fit="beach">Beach day</button><button data-fit="night">Night shift</button><button id="specs">Glasses</button></div>
+  <div class="row"><span>Sound</span><input id="vol" type="range" min="0" max="1" step=".05" aria-label="Sound volume"></div>
+  <div class="row"><span>Camera</span><input id="sens" type="range" min=".3" max="2.5" step=".1" aria-label="Camera sensitivity"></div>
+  <dl><dt>W A S D</dt><dd>Move, drive</dd><dt>Mouse</dt><dd>Look</dd><dt>Shift</dt><dd>Sprint</dd><dt>Space</dt><dd>Jump, handbrake</dd><dt>E</dt><dd>Get in, get out</dd><dt>F</dt><dd>Talk, buy, start jobs</dd><dt>Left click</dt><dd>Punch combo</dd><dt>Right click</dt><dd>Kick</dd><dt>H, R</dt><dd>Horn, radio</dd><dt>C, Q</dt><dd>Camera, look back</dd><dt>M</dt><dd>Map</dd><dt>Esc</dt><dd>Pause</dd></dl>
+</div></div>
+
+<div id="hud" hidden>
+  <div id="hurt"></div>
+  <div id="goal" hidden></div>
+  <div id="tr"><div id="clock"></div><div id="cash"></div><div class="bar"><i id="hp"></i></div><div class="bar" id="arb"><i id="ar"></i></div><div class="bar" id="stb"><i id="st"></i></div><div id="moons" aria-label="Police heat"></div><div class="bar" id="bustb" hidden><i id="bust"></i></div></div>
+  <div id="bl"><canvas id="mini" width="432" height="336"></canvas></div>
+  <div id="car" hidden><div id="rpm"></div><div id="kmh"></div><small>km/h <span id="gear"></span></small><div class="bar"><i id="dmg"></i></div></div>
+  <div id="area" class="pop3"></div><div id="vname" class="pop3"></div><div id="radio" class="pop3"></div><div id="toast" class="pop3"></div>
+  <div id="mark" hidden></div><div id="prompt" hidden></div><div id="sub" hidden></div><div id="banner"></div>
+</div>
+
+<div id="touch" hidden>
+  <div id="look"></div><div id="stick"><div id="base"><div id="nub"></div></div></div>
+  <button class="tb big ft" data-k="punch" style="--x:22;--y:96">Punch</button><button class="tb ft" data-k="kick" style="--x:112;--y:92">Kick</button><button class="tb ft" data-k="jump" style="--x:28;--y:20">Jump</button><button class="tb ft" data-k="sprint" style="--x:104;--y:16">Sprint</button>
+  <button class="tb big drv" data-k="gas" style="--x:20;--y:92">Gas</button><button class="tb big drv" data-k="brk" style="--x:112;--y:66">Brake</button><button class="tb drv" data-k="jump" style="--x:28;--y:16">Drift</button><button class="tb drv" id="thorn" data-k="horn" style="--x:0">Horn</button>
+  <button class="tb" id="tcar" data-k="car" style="--x:0">Car</button><button class="tb ft" id="tuse" data-k="use" style="--x:0">Use</button>
+  <div id="tt"><button class="tb" id="mapbtn">Map</button><button class="tb drv" data-k="radio">Radio</button><button class="tb" id="pauseb">Pause</button></div>
+</div>
+
+<button id="mapb" hidden aria-label="Close map"><canvas id="big"></canvas><span>Tap or press M to close</span></button>
+<div id="fade"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
