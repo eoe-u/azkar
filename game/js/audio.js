@@ -2,11 +2,12 @@
 import { clamp, lerp, rand, hyp } from './core.js';
 import BANK from './bank.js';
 import { district } from './city.js';
+import { coastAt } from './land.js';
 export const STATIONS = [{ name: 'Slow Tide', sub: 'piano, bass, brushes', t: ['tide', 'lighthouse'] }, { name: 'Qamar FM', sub: 'guitar, flute, frame drum', t: ['courtyard', 'jasmine'] }, { name: 'Neon Coast 97', sub: 'electric piano, late drive', t: ['coast', 'exit9'] }, { name: 'Radio off', sub: '', t: [] }];
 const VAR = { hard: 5, sand: 4, grass: 4, wood: 4, punch: 3, swing: 3, fall: 2, pain: 6, cry: 3, bump: 3, crash: 3, glass: 2, thunder: 2 };
 // firing frequency at which each engine loop was built
 const ENG = { car: [30, 54, 92, 140, 205], sport: [37, 66, 112, 172, 250], truck: [23, 38, 58, 84], bike: [52, 92, 150, 230, 330] };
-const VOICE = { sedan: ['car', 1, 1], taxi: ['car', .95, .95], suv: ['car', .8, .7], pickup: ['car', .74, .8], police: ['sport', .9, 1.05], sport: ['sport', 1.02, 1.25], truck: ['truck', 1, .8], bike: ['bike', 1, 1.3] };
+const VOICE = { sedan: ['car', 1, 1], taxi: ['car', .95, .95], suv: ['car', .8, .7], hatch: ['car', 1.1, .85], van: ['car', .82, .85], pickup: ['car', .74, .8], police: ['sport', .9, 1.05], sport: ['sport', 1.02, 1.25], truck: ['truck', 1, .8], bike: ['bike', 1, 1.3] };
 
 export class Audio {
   constructor(W) { this.W = W; this.vol = .8; this.mv = .35; this.st = 0; this.last = {}; this.lastV = {}; this.trk = [0, 0, 0]; this.raw = ['sfx', 'amb', 'win', 'lose'].map(n => fetch(`audio/${n}.mp3`).then(r => { if (!r.ok) throw Error(n + ' ' + r.status); return r.arrayBuffer(); }).catch(e => { console.warn('sound file missing:', e.message); return null; })); }
@@ -71,8 +72,8 @@ export class Audio {
       let sk = 0, sv = null; for (const v of W.vehicles) if (v.skidding) { const q = this.spat(v, 10).v * clamp(v.slip / 8 + (v.ctrl.brake ? .3 : 0) + (v.ctrl.hand ? .3 : 0), .15, 1); if (q > sk) { sk = q; sv = v; } } this.set(this.skid.g.gain, sk * .75 * (1 - wet * .65), .035); if (sv) { this.set(this.skid.f, clamp(.82 + sv.speed / 90 + (sv.T.box ? -.2 : 0), .6, 1.35), .06); this.set(this.skid.p.pan, this.spat(sv).p, .05); }
     }
     if (this.bed) {
-      const B = this.bed, S = (n, v, t = .5) => this.set(B[n].g.gain, mute ? 0 : v, t), sp = car ? car.speed : 0, sea = clamp((p.z - 165) / 95, 0, 1), i = clamp(Math.floor(p.x / 76 + 4), 0, 7), j = clamp(Math.floor(p.z / 76 + 3), 0, 5), D = district(i, j), dry = 1 - clamp(wet * 1.6, 0, 1), day = 1 - nt, green = sea < .4 && (D === 'villas' || (i === 3 && j === 4)) ? 1 : 0; this.set(this.ambF.frequency, cabin ? 750 : 15000, .15); let crowd = 0; if (!car) for (const q of W.peds.list) { const d = hyp(q.x - p.x, q.z - p.z); if (d < 26 && !q.cop && q.state !== 'ko') crowd += 1 - d / 26; }
-      S('city', .5 * (1 - nt * .45) * (1 - sea * .5) * (green ? .6 : 1)); S('sea', sea * .75); S('port', D === 'harbor' ? .5 : 0, 1); S('crowd', clamp(crowd * .05, 0, .3) * (1 - wet * .6), .8); S('birds', day * dry * (.22 + green * .5), 1.2); S('cicada', day * dry * green * .16, 1.5); S('cricket', nt * dry * (.22 + green * .3), 1.2); S('rain', wet * .6, .6); S('wind', .16 + wet * .3 + sea * .14, 1); S('rush', clamp((sp - 9) / 48, 0, .55) * (car?.T.bike ? 1.7 : 1), .12); this.set(B.rush.f, .85 + sp / 110, .1); const f = W.city.fount, q = f && this.spat({ x: f.x, z: f.z }, 5); S('fountain', q && q.d < 70 ? q.v * .7 : 0, .2); if (q) this.set(B.fountain.p.pan, q.p, .1);
+      const B = this.bed, S = (n, v, t = .5) => this.set(B[n].g.gain, mute ? 0 : v, t), sp = car ? car.speed : 0, away = clamp((Math.max(Math.abs(p.x) - 320, -p.z - 245) - 10) / 190, 0, 1), sea = clamp((p.z - coastAt(p.x) - 165) / 95, 0, 1), i = clamp(Math.floor(p.x / 76 + 4), 0, 7), j = clamp(Math.floor(p.z / 76 + 3), 0, 5), D = district(i, j), dry = 1 - clamp(wet * 1.6, 0, 1), day = 1 - nt, green = sea < .4 && (away > .3 || D === 'villas' || (i === 3 && j === 4)) ? 1 : 0; this.set(this.ambF.frequency, cabin ? 750 : 15000, .15); let crowd = 0; if (!car) for (const q of W.peds.list) { const d = hyp(q.x - p.x, q.z - p.z); if (d < 26 && !q.cop && q.state !== 'ko') crowd += 1 - d / 26; }
+      S('city', .5 * (1 - nt * .45) * (1 - sea * .5) * (green ? .6 : 1) * (1 - away * .92)); S('sea', sea * .75); S('port', D === 'harbor' ? .5 * (1 - away) : 0, 1); S('crowd', clamp(crowd * .05, 0, .3) * (1 - wet * .6), .8); S('birds', day * dry * (.22 + green * .5), 1.2); S('cicada', day * dry * green * .16, 1.5); S('cricket', nt * dry * (.22 + green * .3), 1.2); S('rain', wet * .6, .6); S('wind', (.16 + away * .16 + clamp((p.y || 0) / 60, 0, 1) * .2) + wet * .3 + sea * .14, 1); S('rush', clamp((sp - 9) / 48, 0, .55) * (car?.T.bike ? 1.7 : 1), .12); this.set(B.rush.f, .85 + sp / 110, .1); const f = W.city.fount, q = f && this.spat({ x: f.x, z: f.z }, 5); S('fountain', q && q.d < 70 ? q.v * .7 : 0, .2); if (q) this.set(B.fountain.p.pan, q.p, .1);
     }
   }
 }

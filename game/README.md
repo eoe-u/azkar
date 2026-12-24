@@ -16,14 +16,14 @@ Open http://localhost:8000. Opening `index.html` directly from disk does not wor
 | Action | Keyboard and mouse |
 | --- | --- |
 | Move / drive | W A S D |
-| Camera | Mouse, C changes distance, Q looks back |
+| Camera | Mouse, Q looks back. C on foot changes the distance; in a car it cycles chase, far, driver's seat and bonnet |
 | Sprint | Shift |
 | Jump / handbrake | Space |
 | Enter, steal or leave a vehicle | E |
 | Talk, buy, start a job, respray | F |
 | Punch / kick | Left / right mouse button (or J / K) |
 | Horn / radio | H / R |
-| Map / pause | M / Esc |
+| Map / pause | M / Esc (wheel or pinch zooms the map, drag moves it) |
 
 Phones and tablets get on-screen controls. Gamepads work too.
 
@@ -33,12 +33,16 @@ Phones and tablets get on-screen controls. Gamepads work too.
 | --- | --- |
 | `js/main.js` | Start-up, main loop, saving, menu |
 | `js/city.js`, `js/textures.js`, `js/sky.js` | City, materials, day and night, weather |
+| `js/land.js` | The country outside the town: terrain, highway network, village, airfield, routes |
 | `js/human.js`, `js/player.js` | Movement, balance and ragdoll, player control and camera |
 | `js/people.js`, `people/` | Loads the body models: the protagonist with three outfits, and 21 other people with a near and a far version |
-| `js/vehicle.js` | Vehicle shapes, handling, damage (`TYPES` holds the tuning) |
+| `js/cartypes.js` | Every vehicle: body lines, details and drivetrain data |
+| `js/carshape.js`, `js/carskin.js`, `js/carparts.js`, `js/carmat.js` | Body surfaces, panel and paint atlas, cabin and trim, materials |
+| `js/vehicle.js` | Tyres, engine, gearbox, suspension, damage |
+| `js/dash.js` | Driver's seat: gauges, screen, mirror, head movement |
 | `js/ai.js` | Traffic, pedestrians, police |
 | `js/missions.js` | Jobs |
-| `js/carbody.js` | Car and motorcycle bodies |
+| `js/carbody.js` | Motorcycle body, wheels, shared shape helpers |
 | `js/post.js` | Ambient occlusion, bloom, colour, reflections |
 | `js/audio.js`, `js/bank.js`, `audio/` | Mixing, sound sprites, music |
 | `tex/` | Ground, bark, leaf and water textures |
