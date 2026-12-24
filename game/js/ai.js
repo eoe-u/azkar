@@ -1,6 +1,7 @@
 // Everyone who is not you: drivers, pedestrians and the police.
 import * as THREE from 'three';
-import { Human, crowdGeos, copGeo, thugGeo } from './human.js';
+import { Human } from './human.js';
+import { crowd, person } from './people.js';
 import { Vehicle, TYPES } from './vehicle.js';
 import { DIRS, LANE, nodeX, nodeZ, blockX, blockZ, okNode, P, NX, NZ, district } from './city.js';
 import { clamp, damp, dampAngle, wrap, hyp, rand, pick, smooth } from './core.js';
@@ -48,7 +49,7 @@ export class Traffic {
     const W = this.W, p = W.player; for (let k = 0; k < 24; k++) { const i = Math.floor(rand(0, NX)), j = Math.floor(rand(0, NZ)), d = Math.floor(rand(0, 4)), ni = i + DIRS[d][0], nj = j + DIRS[d][1]; if (!okNode(ni, nj)) continue; const t = rand(16, 48), [rx, rz] = right(d), x = nodeX(i) + DIRS[d][0] * t + rx * LANE, z = nodeZ(j) + DIRS[d][1] * t + rz * LANE, D = hyp(x - p.x, z - p.z); if (D < near || D > far || !this.free(x, z, 12)) continue; if (D < 100 && W.inView(x, z) && W.city.clear(W.camera.position.x, W.camera.position.z, x, z)) continue;
       const v = new Vehicle(W, type || (Math.random() < .05 ? 'police' : this.type(district(clamp(i, 0, 7), clamp(j, 0, 5)))), x, z, Math.atan2(DIRS[d][0], DIRS[d][1])); const a = new Driver(v, i, j, d, mode); a.pts = a.pts.filter(q => (q.x - x) * DIRS[d][0] + (q.z - z) * DIRS[d][1] > 2); v.engine = true; const sp = a.cruise * .8; v.vx = DIRS[d][0] * sp; v.vz = DIRS[d][1] * sp; this.crew(v, v.T.police); W.vehicles.push(v); return v; } return null;
   }
-  crew(v, cop) { const h = new Human(cop ? copGeo() : pick(crowdGeos()).geo); h.setMode('sit'); h.blend = 0; v.b.add(h.root); h.root.position.set(v.T.seat[0], v.T.seat[1] - .93, v.T.seat[2]); h.mesh.castShadow = !!v.T.bike; v.driver = { h, npc: true, cop }; h.update(.02, { bike: v.T.bike }); }
+  crew(v, cop) { const h = new Human(cop ? person('cop') : pick(crowd()).geo); h.setMode('sit'); h.blend = 0; v.b.add(h.root); h.root.position.set(v.T.seat[0], v.T.seat[1] - .93, v.T.seat[2]); h.mesh.castShadow = !!v.T.bike; v.driver = { h, npc: true, cop }; h.update(.02, { bike: v.T.bike }); }
   remove(v) { const L = this.W.vehicles, i = L.indexOf(v); if (i >= 0) L.splice(i, 1); if (v.driver?.npc) v.driver.h.dispose(); v.dead = true; v.dispose(); }
   update(dt) {
     const W = this.W, p = W.player; for (const v of W.vehicles) { if (v.ai) v.ai.update(dt); if (v.driver?.npc) { const d = hyp(v.x - p.x, v.z - p.z); if (d < 45) v.driver.h.update(dt, { bike: v.T.bike, steer: -v.steer / v.T.steer, ax: v.af, ay: v.lat }); } }
@@ -62,7 +63,7 @@ export class Traffic {
 // ---------- pedestrians
 export class Ped {
   constructor(W, x, z, o = {}) {
-    this.W = W; this.x = x; this.z = z; this.vx = this.vz = 0; this.y = W.city.groundAt(x, z); this.yaw = rand(-3, 3); const g = o.cop || o.thug ? null : pick(crowdGeos()); this.fem = g ? g.fem : false; this.h = o.human || new Human(o.cop ? copGeo() : o.thug ? thugGeo() : g.geo, { scale: g ? g.h : 1.03 }); this.h.setMode('move'); W.scene.add(this.h.root); this.cop = o.cop; this.thug = o.thug; this.hp = o.cop ? 70 : o.thug ? 75 : 45; this.state = o.cop ? 'cop' : o.thug ? 'fight' : 'walk'; this.spd = rand(1.15, 1.75); this.cd = rand(.4, 1); this.t = 0; this.lat = rand(-.55, .5); this.tick = Math.random(); this.brave = Math.random() < .22; this.pitchV = this.fem ? rand(190, 250) : rand(95, 150); this.home(); W.scene.add(this.h.root);
+    this.W = W; this.x = x; this.z = z; this.vx = this.vz = 0; this.y = W.city.groundAt(x, z); this.yaw = rand(-3, 3); const g = o.cop || o.thug ? null : pick(crowd()); this.fem = g ? g.fem : false; this.h = o.human || new Human(o.cop ? person('cop') : o.thug ? person('thug') : g.geo, { scale: g ? g.h : 1.03 }); this.h.setMode('move'); W.scene.add(this.h.root); this.cop = o.cop; this.thug = o.thug; this.hp = o.cop ? 70 : o.thug ? 75 : 45; this.state = o.cop ? 'cop' : o.thug ? 'fight' : 'walk'; this.spd = rand(1.15, 1.75); this.cd = rand(.4, 1); this.t = 0; this.lat = rand(-.55, .5); this.tick = Math.random(); this.brave = Math.random() < .22; this.pitchV = this.fem ? rand(190, 250) : rand(95, 150); this.home(); W.scene.add(this.h.root);
   }
   home() { const i = clamp(Math.floor(this.x / P + 4), 0, 7), j = clamp(Math.floor(this.z / P + 3), 0, 5); this.bi = i; this.bj = j; this.dir = Math.random() < .5 ? 1 : -1; let b = 1e9; for (let k = 0; k < 4; k++) { const c = this.corner(k), d = hyp(c[0] - this.x, c[1] - this.z); if (d < b) { b = d; this.c = k; } } this.c = (this.c + (this.dir > 0 ? 1 : 0)) & 3; this.goal = this.corner(this.c); }
   corner(k, i = this.bi, j = this.bj) { const s = [[-1, -1], [1, -1], [1, 1], [-1, 1]][k & 3], r = 27.4 + (this.lat || 0); return [blockX(i) + s[0] * r, blockZ(j) + s[1] * r]; }

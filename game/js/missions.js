@@ -4,14 +4,15 @@ import { POI, nodeX, nodeZ, LANE } from './city.js';
 import { Vehicle } from './vehicle.js';
 import { Driver } from './ai.js';
 import { hyp, rand, clamp } from './core.js';
-import { Human, boss } from './human.js';
+import { Human } from './human.js';
+import { person } from './people.js';
 
 export class Missions {
   constructor(W) {
     this.W = W; this.n = 0; this.active = null; this.step = 0; this.target = null; this.blips = []; this.tmp = []; this.cars = [];
     const g = new THREE.CylinderGeometry(1, 1, 1, 28, 1, true); g.translate(0, .5, 0); this.ring = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { t: { value: 0 }, c: { value: new THREE.Color('#ff4d68') } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u;uniform float t;uniform vec3 c;void main(){float a=pow(1.-u.y,1.6)*(.65+.35*sin(u.y*16.-t*5.));gl_FragColor=vec4(c*1.4,a*.85);}' })); this.ring.visible = false; W.scene.add(this.ring); this.start$ = this.ring.clone(); this.start$.material = this.ring.material.clone(); this.start$.material.uniforms.c.value = new THREE.Color('#ffb02e'); W.scene.add(this.start$);
     // Samir waits by the garage
-    const h = this.samir = new Human(boss(), { scale: 1.02 }); h.root.position.set(196.5, .15, 66.2); h.root.rotation.y = .3; W.scene.add(h.root); W.city.post(196.5, 66.2, .35, 1.8); this.list = this.build(); this.setStart();
+    const h = this.samir = new Human(person('samir'), { scale: 1.02 }); h.root.position.set(196.5, .15, 66.2); h.root.rotation.y = .3; W.scene.add(h.root); W.city.post(196.5, 66.2, .35, 1.8); this.list = this.build(); this.setStart();
   }
   setStart() { const m = this.list[Math.min(this.n, this.list.length - 1)]; this.start = this.n < this.list.length ? m.at : { x: 184, z: 66.5 }; }
   car(type, x, z, yaw, color) { const W = this.W; for (const v of [...W.vehicles]) if (v !== W.player.car && !this.cars.includes(v) && hyp(v.x - x, v.z - z) < 6) W.traffic.remove(v); const v = new Vehicle(W, type, x, z, yaw, color); v.keep = true; W.vehicles.push(v); this.cars.push(v); return v; }

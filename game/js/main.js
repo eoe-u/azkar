@@ -12,6 +12,7 @@ import { Wheels, collidePair } from './vehicle.js';
 import { Post, Env } from './post.js';
 import { Human } from './human.js';
 import { loadTextures } from './textures.js';
+import { loadHero, loadFolk } from './people.js';
 import { clamp, hyp, rand } from './core.js';
 
 const $ = id => document.getElementById(id), touch = matchMedia('(pointer:coarse)').matches, KEYSAVE = 'my-own-life-1';
@@ -22,7 +23,7 @@ async function boot() {
   const cv = $('view'), R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }), Q = touch ? { shadow: 1024, span: 38, rain: 380, cars: 13, peds: 20, dpr: 1.35 } : { shadow: 2048, span: 58, rain: 900, cars: 24, peds: 36, dpr: 1.6 };
   let ratio = Math.min(devicePixelRatio, Q.dpr); R.setPixelRatio(ratio); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.02;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, .12, 1900), W = window.__game = { scene, camera, R, vehicles: [], time: 0, paused: true, key: a => touch ? '' : `[${{ use: 'F', car: 'E' }[a]}] ` };
-  await bar(20, 'Unrolling the asphalt'); await loadTextures(touch);
+  await bar(20, 'Unrolling the asphalt'); await Promise.all([loadTextures(touch), loadHero(), loadFolk()]);
   const S0 = load(); await bar(30, 'Laying out the streets'); W.city = new City(scene); await bar(62, 'Hanging the moon'); W.sky = new Sky(scene, Q); const post = W.post = new Post(R), env = W.env = new Env(R, scene, W.sky); post.on = S0.fine ?? !touch; scene.environmentIntensity = .55; Human.ground = (x, z, y) => W.city.stand(x, z, y); Human.wall = (p, r, y) => W.city.collide(p, r, y); W.fx = new Fx(scene, W.city.glow); W.fx.ground = (x, z) => W.city.groundAt(x, z); W.audio = new Audio(W); W.input = new Input(cv); await bar(76, 'Combing your hair'); W.player = new Player(W); W.wheels = new Wheels(scene); W.hud = new Hud(W); W.police = new Police(W); W.traffic = new Traffic(W, Q.cars); W.peds = new Peds(W, Q.peds); W.missions = new Missions(W); await bar(90, 'Waking everyone up');
   const p = W.player, S = load(); p.money = S.money ?? p.money; W.missions.n = Math.min(S.n || 0, W.missions.list.length); W.missions.setStart(); p.specs(S.glasses !== false); p.wear(S.outfit || 'polo'); W.save = () => { try { localStorage.setItem(KEYSAVE, JSON.stringify({ money: p.money, n: W.missions.n, outfit: p.outfit, glasses: p.glasses, vol: W.audio.vol, mv: W.audio.mv, st: W.audio.st, fine: post.on, sens: W.input.sens })); } catch { } }; W.audio.vol = S.vol ?? .8; W.audio.mv = S.mv ?? .35; W.audio.st = S.mv === undefined ? 0 : S.st ?? 0; W.input.sens = S.sens ?? 1;
   const fr = new THREE.Frustum(), fm = new THREE.Matrix4(), sph = new THREE.Sphere(new THREE.Vector3(), 3); W.inView = (x, z) => { sph.center.set(x, 1, z); return fr.intersectsSphere(sph); };
@@ -53,7 +54,7 @@ async function boot() {
     for (let q = W.cash.length; q--;) { const c = W.cash[q]; c.t -= dt; c.m.rotation.y += dt * 3; const g = !p.car && hyp(c.m.position.x - p.x, c.m.position.z - p.z) < 1.1; if (g) { p.money += c.n; W.audio.ui('cash'); W.hud.toast('+$' + c.n); } if (g || c.t < 0) { scene.remove(c.m); W.cash.splice(q, 1); } } for (let q = W.jets.length; q--;) { const j = W.jets[q]; if (Math.random() < dt * 40) W.fx.water(j.x, .2, j.z); if ((j.t -= dt) < 0) W.jets.splice(q, 1); } const f = W.city.fount; if (hyp(f.x - p.x, f.z - p.z) < 60 && Math.random() < dt * 22) W.fx.emit(f.x, 3.2, f.z, rand(-1, 1), rand(2, 3), rand(-1, 1), .16, .9, .8, .92, .97, .5, 1, 8);
     W.fx.night = W.sky.night; if (I.hit('map')) mapOpen(true); if (I.hit('pause')) pause(true); I.flush();
   };
-  W.present = dt => { lights(); W.sky.update(dt, p, camera, W.audio); W.fx.update(dt, R.domElement.height * .9); camera.updateMatrixWorld(); fm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); fr.setFromProjectionMatrix(fm); W.wheels.update(W.vehicles); env.update(dt || .016); post.render(scene, camera, W.sky.night); };
+  Human.eye = camera.position; W.present = dt => { lights(); W.sky.update(dt, p, camera, W.audio); W.fx.update(dt, R.domElement.height * .9); camera.updateMatrixWorld(); fm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); fr.setFromProjectionMatrix(fm); W.wheels.update(W.vehicles); env.update(dt || .016); post.render(scene, camera, W.sky.night); };
   const size = () => { R.setPixelRatio(ratio); R.setSize(innerWidth, innerHeight, false); post.size(cv.width, cv.height); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }; addEventListener('resize', size); size();
 
   // ---- menu: a slow portrait shot of the protagonist on the promenade

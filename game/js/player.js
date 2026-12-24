@@ -1,15 +1,16 @@
 // You: on-foot movement, fighting, stealing cars, driving, health, and the camera.
 import * as THREE from 'three';
-import { Human, bodyGeo, OUTFITS } from './human.js';
+import { Human, OUTFITS } from './human.js';
+import { person } from './people.js';
 import { pushOut, say } from './ai.js';
 import { clamp, lerp, damp, dampAngle, wrap, hyp, smooth, rand } from './core.js';
 import { POI } from './city.js';
 
-const geos = {}, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), t1 = V(), t2 = V();
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), t1 = V(), t2 = V();
 export class Player {
   constructor(W) { this.W = W; Object.assign(this, { x: POI.home.x, z: POI.home.z, vx: 0, vz: 0, vy: 0, yaw: Math.PI, state: 'foot', car: null, hp: 100, armor: 0, money: 120, stam: 1, combo: 0, comboT: 0, inv: 0, dead: false, ko: 0, stats: { stolen: 0 } }); this.y = W.city.groundAt(this.x, this.z); this.outfit = 'polo'; this.h = new Human(this.geo('polo'), { hero: true }); this.h.ik = true; W.scene.add(this.h.root); this.cam = { yaw: Math.PI, pitch: .2, d: 4, idle: 9, shake: 0, mode: 0, x: 0, y: 0, z: 0 }; this.lastStep = 0; }
-  geo(k) { return geos[k] ||= bodyGeo({ hero: true, skin: '#d79a72', ...OUTFITS[k] }); }
-  wear(k) { this.outfit = k; this.h.mesh.geometry = this.geo(k); const u = this.h.head.userData, hat = !!OUTFITS[k].hat; u.hat.visible = hat; u.hair.visible = !hat; }
+  geo(k) { return person(k); }
+  wear(k) { this.outfit = k; this.h.dress(this.geo(k)); const u = this.h.head.userData, hat = !!OUTFITS[k].hat; u.hat.visible = hat; u.hair.visible = !hat; }
   specs(on) { this.h.head.userData.glasses.visible = on; this.glasses = on; }
   nearCar(max = 4.4) { let b = null, bd = max; for (const v of this.W.vehicles) { if (v.health <= 0 || v.speed > 9) continue; const s = Math.sin(v.yaw), c = Math.cos(v.yaw), ex = this.x - v.x, ez = this.z - v.z, f = Math.max(0, Math.abs(ex * s + ez * c) - v.T.L / 2), l = Math.max(0, Math.abs(ex * c - ez * s) - v.r), d = hyp(f, l); if (d < bd) { bd = d; b = v; } } return b; }
   damage(n, kx, kz, heavy) { if (this.dead || this.inv > 0) return; const a = Math.min(this.armor, n * .8); this.armor -= a; this.hp -= n - a; this.W.hud.flash(); this.W.audio.hit(this, .8); this.regen = 6; if (this.hp <= 0) return this.die(); if (this.car) return; if (heavy) this.fall(kx * 3.5, kz * 3.5, 2, 3); else if (this.state === 'foot') { this.h.play('hit', .4); this.vx += kx * 1.4; this.vz += kz * 1.4; } }
