@@ -74,6 +74,8 @@ export class City {
     return g;
   }
   stand(x, z, y) { let g = this.groundAt(x, z, y); this.near(x, z, .2, o => { if (!o.off && o.h < 2.6 && y >= o.h - .34 && (o.c ? hyp(x - o.x, z - o.z) < o.r + .1 : x > o.x0 - .1 && x < o.x1 + .1 && z > o.z0 - .1 && z < o.z1 + .1)) g = Math.max(g, o.h); }); return g; }
+  surface(x, z) { return z > 251 && Math.abs(x) > 4.2 ? 1 : 0; }
+  bound(q, hit) { if (Math.abs(q.x) < 4.6 ? q.z > 344 : q.z > 283) { q.z = Math.abs(q.x) < 4.6 ? 344 : 283; hit && hit(0, -1); } }
   isRoad(x, z) { return this.groundAt(x, z) === 0; }
   // ---- traffic signals: 0 green 1 amber 2 red, axis 0 = north/south
   signal(i, j, axis) { const t = (this.time + (i * 5 + j * 7)) % 24, a = t < 9 ? 0 : t < 11 ? 1 : 2, b = t < 12 ? 2 : t < 21 ? 0 : t < 23 ? 1 : 2; return axis ? b : a; }
