@@ -44,3 +44,14 @@ The pieces (Slow Tide, Lighthouse, Courtyard, Jasmine, Coast, Exit 9 and the sho
 | plaster (grain) | Ivar ten Cate (Varivar) | SuperTuxKart | CC-BY-SA |
 | palm fronds in leaf | Jean-Manuel Clémençon, Oliver M-H | SuperTuxKart | CC-BY-SA 3.0 |
 | water_n | Marianne Gagnon | SuperTuxKart | CC-BY-SA 3.0 |
+
+## People (`people/`)
+
+All of it is CC0. The body, faces, clothes, hair and shoes started from the MakeHuman base assets and community packs, as shipped in the npm package `ara3d-data`. They were reshaped, recoloured, joined and simplified for this game.
+
+| Part | Author | Licence |
+| --- | --- | --- |
+| Base body, face and body shapes, skins, base clothes, hair, shoes | Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman) | CC0 |
+| Community clothes and hair | Margaret Toigo, Elvaerwyn, culturalibre, RehmanPolanski, aethelraed, mindfront, wdg | CC0 |
+
+The protagonist's head shape, skin and hair, the robes, headscarves, caps and vest were made for this game.
