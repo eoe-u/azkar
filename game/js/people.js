@@ -4,8 +4,9 @@ import * as THREE from 'three';
 const G = {}, T = {}, M = {};
 const tex = async (f, srgb = true) => { if (f in T) return T[f]; const t = await new THREE.TextureLoader().loadAsync('people/' + f); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return T[f] = t; };
 
+// models are base64 text, because artifact visitors on a public link are not served .bin files
 async function bin(name) {
-  const b = await fetch(`people/${name}.bin`).then(r => { if (!r.ok) throw Error(name); return r.arrayBuffer(); }), hl = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, hl))); let o = 4 + hl;
+  const s = await fetch(`people/${name}.txt`).then(r => { if (!r.ok) throw Error(name); return r.text(); }), b = (Uint8Array.fromBase64?.(s) || Uint8Array.from(atob(s), c => c.charCodeAt(0))).buffer, hl = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, hl))); let o = 4 + hl;
   const take = (C, n) => { const a = new C(b, o, n); o += Math.ceil(a.byteLength / 4) * 4; return a; }, g = new THREE.BufferGeometry(), A = (k, a, s, z = false) => g.setAttribute(k, new THREE.BufferAttribute(a, s, z));
   A('position', take(Float32Array, h.n * 3), 3); h.u16 ? A('uv', take(Uint16Array, h.n * 2), 2, true) : A('uv', take(Float32Array, h.n * 2), 2); A('normal', take(Int8Array, h.n * 4), 4, true); A('skinIndex', take(Uint8Array, h.n * 4), 4); A('skinWeight', take(Uint8Array, h.n * 4), 4, true);
   g.setIndex(new THREE.BufferAttribute(take(h.big ? Uint32Array : Uint16Array, h.i), 1)); if (h.morph) { g.morphAttributes.position = [new THREE.BufferAttribute(take(Float32Array, h.n * 3), 3)]; g.morphTargetsRelative = true; }
