@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { RU } from './carmat.js';
 const VS = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
+// one broken pixel must not spread through the glow: numbers that are not finite become 0 (bit test, compilers cannot drop it)
+const OK = 'vec3 ok(vec3 c){uvec3 e=floatBitsToUint(c)&0x7f800000u;return vec3(e.x==0x7f800000u?0.:c.x,e.y==0x7f800000u?0.:c.y,e.z==0x7f800000u?0.:c.z);}\n';
 export class Post {
   constructor(R) {
     this.R = R; this.on = true; this.ao = true; this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.q.frustumCulled = false; this.sc = new THREE.Scene(); this.sc.add(this.q);
@@ -17,11 +19,11 @@ export class Post {
         float o=0.,a=ig(gl_FragCoord.xy)*6.2832,R=.75;for(int i=0;i<10;i++){float k=(float(i)+.5)/10.,q=a+float(i)*2.3999;vec2 s=v+vec2(cos(q),sin(q))*sqrt(k)*min(R/z,.35)/pr*.5;float sz=Z(s);vec3 e=V(s,sz)-P;float L2=dot(e,e);o+=max(dot(N,e)-.012*z*.12-.012,0.)/(L2+.02)*step(L2,R*R*1.6);}
         gl_FragColor=vec4(vec3(clamp(1.-o*.15,0.,1.)),1.);}`, { d: D, n: near, f: far, pr: P, px: this.px = { value: new THREE.Vector2() } });
     this.mB = m(LIN + 'uniform sampler2D t;uniform vec2 dr;void main(){float z=Z(v),s=0.,w=0.;for(int i=-3;i<=3;i++){vec2 p=v+dr*float(i);float k=exp(-float(i*i)*.12)*max(0.,1.-abs(Z(p)-z)/(z*.03+.05));s+=texture2D(t,p).r*k;w+=k;}gl_FragColor=vec4(vec3(w>0.?s/w:1.),1.);}', { d: D, n: near, f: far, t: { value: null }, dr: { value: new THREE.Vector2() } });
-    this.mD = m('uniform sampler2D t;uniform vec2 p;uniform float th;void main(){vec3 c=(texture2D(t,v+p*vec2(-1.,-1.)).rgb+texture2D(t,v+p*vec2(1.,-1.)).rgb+texture2D(t,v+p*vec2(-1.,1.)).rgb+texture2D(t,v+p).rgb)*.25;c=min(c,vec3(12.));float l=max(c.r,max(c.g,c.b));if(th>0.)c*=smoothstep(th,th*2.2,l);gl_FragColor=vec4(c,1.);}', { t: { value: null }, p: { value: new THREE.Vector2() }, th: { value: 0 } });
+    this.mD = m(OK + 'uniform sampler2D t;uniform vec2 p;uniform float th;void main(){vec3 c=(ok(texture2D(t,v+p*vec2(-1.,-1.)).rgb)+ok(texture2D(t,v+p*vec2(1.,-1.)).rgb)+ok(texture2D(t,v+p*vec2(-1.,1.)).rgb)+ok(texture2D(t,v+p).rgb))*.25;c=min(c,vec3(12.));float l=max(c.r,max(c.g,c.b));if(th>0.)c*=smoothstep(th,th*2.2,l);gl_FragColor=vec4(c,1.);}', { t: { value: null }, p: { value: new THREE.Vector2() }, th: { value: 0 } });
     this.mU = m('uniform sampler2D t;uniform vec2 p;void main(){vec3 c=texture2D(t,v).rgb*4.;c+=(texture2D(t,v+vec2(p.x,0.)).rgb+texture2D(t,v-vec2(p.x,0.)).rgb+texture2D(t,v+vec2(0.,p.y)).rgb+texture2D(t,v-vec2(0.,p.y)).rgb)*2.;c+=texture2D(t,v+p).rgb+texture2D(t,v-p).rgb+texture2D(t,v+vec2(p.x,-p.y)).rgb+texture2D(t,v+vec2(-p.x,p.y)).rgb;gl_FragColor=vec4(c/16.*.85,1.);}', { t: { value: null }, p: { value: new THREE.Vector2() } }); this.mU.blending = THREE.AdditiveBlending;
-    this.mF = m(LIN + `uniform sampler2D t,a,b;uniform float ao,bl,tm,ca,ct;uniform vec2 pr;uniform mat4 cm;
+    this.mF = m(OK + LIN + `uniform sampler2D t,a,b;uniform float ao,bl,tm,ca,ct;uniform vec2 pr;uniform mat4 cm;
       float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float N(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-      void main(){vec3 c=texture2D(t,v).rgb;if(ao>0.){float z=Z(v),o=mix(texture2D(a,v).r,1.,smoothstep(30.,85.,z));c*=mix(1.,o,ao);}
+      void main(){vec3 c=ok(texture2D(t,v).rgb);if(ao>0.){float z=Z(v),o=mix(texture2D(a,v).r,1.,smoothstep(30.,85.,z));c*=mix(1.,o,ao);}
         if(ca>0.){float z=Z(v);if(z<700.){vec2 w=(cm*vec4((v*2.-1.)*pr*z,-z,1.)).xz*.0062+vec2(-ct*.021,ct*.012);c*=mix(vec3(1.),vec3(.66,.70,.78),ca*smoothstep(700.,250.,z)*smoothstep(.46,.68,N(w)*.68+N(w*2.7+4.)*.32));}} // clouds pass over the land
         c+=texture2D(b,v).rgb*bl;
         gl_FragColor=vec4(c,1.);
