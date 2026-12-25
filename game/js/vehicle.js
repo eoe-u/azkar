@@ -25,12 +25,18 @@ export class Vehicle {
   constructor(world, type, x, z, yaw, color) {
     const T = this.T = TYPES[type]; this.type = type; this.world = world; this.x = x; this.z = z; this.yaw = yaw; this.y = world.city.groundAt(x, z); this.vx = this.vz = this.vy = this.w = 0; this.steer = 0; this.ctrl = { gas: 0, brake: 0, steer: 0, hand: 0 }; this.pitch = this.roll = this.pv = this.rv = 0; this.tp = 0; this.wa = [0, 0, 0, 0]; this.ws = [0, 0, 0, 0]; this.fz = [0, 0, 0, 0]; this.ax = this.al = 0; this.sh = 0; this.wy = [0, 0, 0, 0]; this.hv = this.hs = this.tr = 0; this.health = 100; this.slip = 0; this.air = false; this.gear = 1; this.rpm = 0; this.engine = false; this.driver = null; this.doorA = 0; this.doorT = 0; this.marks = [{}, {}, {}, {}]; this.idle = 0; this.color = color || T.colors[Math.floor(Math.random() * T.colors.length)]; this.dents = 0; this.r = T.bike ? .36 : T.W / 2; const c = T.L / 2 - this.r; this.circ = T.bike ? [-.55, .55] : T.L > 6 ? [-c, -c / 2, 0, c / 2, c] : [-c, 0, c]; this.I = T.mass * (T.L * T.L + T.W * T.W) / (T.bike ? 7 : 12);
     const M = this.M = model(T), G = this.g = new THREE.Group(), B = this.b = new THREE.Group(); G.add(B); this.wl = T.bike ? [[0, T.zf, 1], [0, T.zr, 0]] : [[M.wx, T.zf, 1], [-M.wx, T.zf, 1], [M.wx, T.zr, 0], [-M.wx, T.zr, 0]]; const add = (g, m, sh, p = B) => { const o = new THREE.Mesh(g, m); o.castShadow = !!sh; o.receiveShadow = !!sh; p.add(o); return o; };
-    this.body = add(M.body, M.paint(this.color), 1); this.trim = add(M.trim, MAT.trim, T.bike || T.box); this.headL = add(M.head, MAT.hOff); this.tailL = add(M.tail, MAT.tOff);
+    this.body = add(M.body, M.paint(this.color), 1); this.trim = add(M.trim, MAT.trim, T.bike || T.box); this.headL = add(M.head, MAT.hOff); this.tailL = add(M.tail, MAT.tOff); this.ind = M.ind.map(g => { const o = add(g, MAT.turn); o.visible = false; return o; }); this.sig = 0; this.sigT = 0;
     if (T.bike) { this.fork = new THREE.Group(); this.fork.position.set(0, T.R, T.zf); B.add(this.fork); add(M.fork, MAT.trim, 1, this.fork); this.headL.removeFromParent(); this.fork.add(this.headL); }
     else { this.glass = add(M.glass, MAT.glass); this.door = new THREE.Group(); this.door.position.set(...M.hinge); B.add(this.door); this.doorM = add(M.door, this.body.material, 1, this.door); this.din = add(M.doorIn, MAT.cab, 0, this.door); this.dgl = add(M.doorGl, MAT.glass, 0, this.door); this.cab = add(M.cab, MAT.cab); this.cab.receiveShadow = true; this.cover = add(M.cover, MAT.cover); this.wheel = new THREE.Group(); this.wheel.add(new THREE.Mesh(M.rim, MAT.cab)); const h = this.wh = new THREE.Group(); h.position.set(...M.sw); h.rotation.x = .42; h.add(this.wheel); B.add(h); }
     if (M.bar) this.bar = M.bar.map((g, i) => add(g, (i ? MAT.blue : MAT.red).clone())); this.beam = add(new THREE.PlaneGeometry(6, 15).rotateX(-Math.PI / 2).translate(0, .06, T.L / 2 + 7.4), MAT.beam, 0, G); this.beam.visible = false; world.scene.add(G); this.sync(0);
   }
   lod(d) { const f = d > (this.far ? 30 : 34); if (f === this.far || this.doorR) return; this.far = f; const M = this.M; for (const [m, k] of [[this.body, 'body'], [this.trim, 'trim'], [this.doorM, 'door']]) if (m && !m.own) m.geometry = f ? M.far[k] : M[k]; if (this.din) this.din.visible = this.cover.visible = !f; if (this.cab) this.cab.visible = !f; }
+  // turn signals: -1 left, 1 right, 2 both, 0 off
+  blink(n) { if (n === this.sig) return; this.sig = n; this.sigT = 0; this.sigY = 0; this.lit = 0; if (!n) this.ind[0].visible = this.ind[1].visible = false; if (this.world.player?.car === this) this.world.audio.relay?.(1); }
+  signal(dt) {
+    const n = this.sig, mine = this.world.player.car === this; if (!n) return; this.sigT += dt; const l = this.sigT % .7 < .36 ? 1 : 0; if (l !== this.lit) { this.lit = l; if (mine) this.world.audio.relay?.(l); } this.ind[0].visible = !!l && n !== 1; this.ind[1].visible = !!l && n !== -1;
+    if (mine && n !== 2) { this.sigY -= this.w * dt * n; if (this.sigY > .55 && this.steer * n < .035) this.blink(0); } // the stalk springs back once the wheel is straight again
+  }
   get speed() { return hyp(this.vx, this.vz); }
   get vf() { return this.vx * Math.sin(this.yaw) + this.vz * Math.cos(this.yaw); }
   local(x, y, z, out = v3()) { return this.b.localToWorld(out.set(x, y, z)); }
@@ -113,6 +119,7 @@ export class Vehicle {
   }
   // write transforms; night drives the lamps
   sync(dt, night = 0) {
+    if (dt > 0) this.signal(dt);
     const g = this.g, T = this.T; g.position.set(this.x, this.y, this.z); g.rotation.set(this.tp, this.yaw, this.tr, 'YXZ'); this.b.position.y = this.hv + (this.engine && this.speed < 2 ? Math.sin(this.world.time * 46) * .0012 : 0); this.b.rotation.set(this.pitch, 0, T.bike ? this.roll : -this.roll * 1); if (T.bike) { if (!this.driver && !this.engine) this.b.rotation.z = .2; this.fork.rotation.y = -this.steer * .9; }
     if (this.door) { // a door has weight: it swings out against its check strap and falls shut on the latch
       if (dt > 0 && (this.doorA > 0 || this.doorT > 0 || this.doorV)) { const n = Math.max(1, Math.ceil(dt / .017)), h = dt / n; for (let k = 0; k < n; k++) { const V = this.doorV || 0; this.doorV = V + (this.doorT ? (1 - this.doorA) * 46 - V * 10.5 : -9 - this.doorA * 14 - V * 3.2) * h; this.doorA += this.doorV * h; if (this.doorA <= 0) { this.doorA = 0; this.doorV = 0; if (this.shut) { this.shut = 0; this.world.audio.door(this, 0); if (this.doorR) this.same(); } break; } } if (this.shut && !this.doorT && this.speed > 4) this.doorA = Math.min(this.doorA, .5); }

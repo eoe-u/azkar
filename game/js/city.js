@@ -63,7 +63,7 @@ export class City {
   // distance along a ray before a tall building blocks it (for camera and line of sight)
   ray(x, y, z, dx, dy, dz, max) {
     let best = max; const n = Math.ceil(max / 12), id = this.qid = (this.qid || 0) + 1;
-    for (let s = 0; s <= n; s++) { const px = x + dx * max * s / n, pz = z + dz * max * s / n; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = this.grid.get((Math.floor(px / 16) + a) * 1000 + Math.floor(pz / 16) + b); if (l) for (const o of l) { if (o.q === id || o.c || o.off || o.h < 2) continue; o.q = id;
+    for (let s = 0; s <= n; s++) { const px = x + dx * max * s / n, pz = z + dz * max * s / n; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = this.grid.get((Math.floor(px / 16) + a) * 1000 + Math.floor(pz / 16) + b); if (l) for (const o of l) { if (o.q === id || o.c || o.off || o.h < (this.fine ? .3 : 2)) continue; o.q = id;
       let t0 = 0, t1 = best; const ax = (v, d, lo, hi) => { if (Math.abs(d) < 1e-6) return v > lo && v < hi; let p = (lo - v) / d, q = (hi - v) / d; if (p > q) [p, q] = [q, p]; t0 = Math.max(t0, p); t1 = Math.min(t1, q); return t0 <= t1; };
       if (ax(x, dx, o.x0, o.x1) && ax(y, dy, o.y0, o.h) && ax(z, dz, o.z0, o.z1) && t0 > 0) best = Math.min(best, t0); } } }
     return best;

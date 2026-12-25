@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>My Own Life: Qamar Bay</title>
-<meta name="claude:search" content="A playable 3D open-world action game in the browser. Walk, sprint, jump and fight in third person, take cars, bikes and trucks, drive a seaside city with traffic, pedestrians, weather and a day and night cycle, lose the police, and finish six story jobs. Levantine city with rain-wet streets, ragdoll falls and sprung cars. Keyboard and mouse, gamepad or touch.">
+<meta name="claude:search" content="A playable 3D open-world action game in the browser. Walk, sprint, jump and fight in third person, take cars, bikes and trucks, drive a seaside city with traffic, pedestrians, weather and a day and night cycle, lose the police, sleep in your own house, keep cars in your garage, buy weapons, and finish fourteen story jobs. Levantine city with rain-wet streets, ragdoll falls and sprung cars. Keyboard and mouse, gamepad or touch.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <style>
 @font-face{font-family:Lalezar;src:url(fonts/lalezar-latin-400-normal.woff2);unicode-range:U+0000-05FF,U+2000-2FFF}
@@ -90,6 +90,10 @@ body.t dl{display:none}#cr{font-size:13px;margin:14px 0 0;max-width:min(560px,86
 #mapb{position:fixed;inset:0;z-index:5;width:100%;display:grid;place-content:center;justify-items:center;gap:12px;background:#2a1226e6}
 #mapb canvas{border-radius:10px;box-shadow:0 0 0 4px var(--bone)}
 
+#wp{position:absolute;right:calc(24px + var(--r));bottom:calc(20px + var(--b));text-align:right;font:400 26px/1 Lalezar,sans-serif;color:var(--bone)}#wp b{display:block;font:600 15px/1.3 "Readex Pro",sans-serif;color:var(--sun)}#wa{font-variant-numeric:tabular-nums}#wp.rl #wa{opacity:.35}
+#xh{position:absolute;left:50%;top:50%;width:0;height:0;--g:12px}#xh i{position:absolute;background:#fff;box-shadow:0 0 0 1px #0008}#xh i:nth-child(-n+2){width:9px;height:2px;top:-1px}#xh i:nth-child(n+3){width:2px;height:9px;left:-1px}#xh i:nth-child(1){right:var(--g)}#xh i:nth-child(2){left:var(--g)}#xh i:nth-child(3){bottom:var(--g)}#xh i:nth-child(4){top:var(--g)}#xh::after{content:"";position:absolute;left:-11px;top:-11px;width:22px;height:22px;opacity:0;background:linear-gradient(45deg,#0000 47%,#fff 47% 53%,#0000 53%),linear-gradient(-45deg,#0000 47%,#fff 47% 53%,#0000 53%)}#xh.hit::after,#xh.ko::after{animation:hm .28s}#xh.ko::after{filter:drop-shadow(0 0 0 #ff4d5e) drop-shadow(0 0 3px #ff4d5e)}@keyframes hm{0%{opacity:1;transform:scale(1.3)}100%{opacity:0}}
+.sg{position:absolute;top:26px;width:20px;height:16px;background:#fbeed633;clip-path:polygon(0 50%,50% 0,50% 28%,100% 28%,100% 72%,50% 72%,50% 100%)}#il{left:38px}#ir{right:38px;transform:scaleX(-1)}.sg.on{background:#ffb02e}
+#shop{position:fixed;inset:0;z-index:7;display:grid;place-items:center;background:#1a0a18b8;overflow:auto;touch-action:pan-y;padding:14px}#shop>div{width:min(560px,100%);background:#2a1226;border-radius:12px;padding:20px 22px 22px;box-shadow:0 0 0 1.5px #fbeed655,0 20px 60px #000a}#shop h2{margin:0;font:400 44px/1 Lalezar,sans-serif;color:var(--sun)}#shop p{margin:4px 0 14px}#shopl{display:grid;gap:7px}#shopl button{display:grid;grid-template-columns:1fr auto;gap:0 12px;text-align:left;min-height:46px;align-content:center;padding:8px 14px;border-radius:7px;background:#fbeed614;box-shadow:inset 0 0 0 1px #fbeed633}#shopl button:hover,#shopl button:focus-visible{background:var(--bone);color:var(--ink);outline:0}#shopl b{font-weight:600}#shopl i{font-style:normal;font-weight:600;font-variant-numeric:tabular-nums}#shopl small{grid-column:1/-1;font-size:13px;opacity:.85}#shopl small:empty{display:none}#shopl .sw{border-left:16px solid var(--sw)}
 #touch{position:fixed;inset:0;z-index:3;touch-action:none}
 #look{position:absolute;inset:0 0 0 42%}#stick{position:absolute;inset:30% 58% 0 0}
 #base{position:absolute;left:calc(92px + var(--l));top:calc(100% - 96px - var(--b));width:112px;height:112px;margin:-56px;border-radius:50%;background:#2a122666;box-shadow:inset 0 0 0 2px #fbeed699;opacity:.65}
@@ -99,7 +103,7 @@ body.t dl{display:none}#cr{font-size:13px;margin:14px 0 0;max-width:min(560px,86
 .tb[style*="--x"]{right:calc(var(--x)*1px + var(--r));bottom:calc(var(--y)*1px + var(--b))}
 .big{width:80px;height:80px;font-size:15px}
 #tcar{--x:200!important;--y:20}#tuse,#thorn{--x:200!important;--y:94}
-.drv{display:none}.driving .drv{display:block}.driving .ft{display:none}
+.sgb{width:52px;height:52px;color:#ffb02e;font-size:18px}.drv{display:none}.driving .drv{display:block}.driving .ft{display:none}
 #tt{position:absolute;top:calc(12px + var(--top));left:50%;transform:translateX(-50%);display:flex;gap:8px}#tt .tb{position:static;width:auto;height:44px;padding:0 14px;border-radius:22px}
 body.t #bl{bottom:auto;top:calc(14px + var(--top));left:calc(14px + var(--l))}body.t #mini{width:132px;height:103px}
 body.t #tr{transform:scale(.72);transform-origin:100% 0;right:calc(12px + var(--r));top:calc(12px + var(--top))}
@@ -117,7 +121,7 @@ body.t #prompt{bottom:calc(112px + var(--b));font-size:14px}body.t #sub{bottom:a
 
 <div id="menu" hidden><div class="in">
   <h1>My Own Life<span>Qamar Bay</span></h1>
-  <p>A city by the sea, a garage that asks no questions, and every car within reach. The bay is open. Go anywhere.</p>
+  <p>A city by the sea, a house of your own, and a garage that keeps every car you bring home. The bay is open. Go anywhere.</p>
   <button id="play">Play</button>
   <div class="row"><span>Outfit</span><button data-fit="polo">Olive polo</button><button data-fit="beach">Beach day</button><button data-fit="night">Night shift</button><button id="specs">Glasses</button></div>
   <div class="row"><span>Sound</span><input id="vol" type="range" min="0" max="1" step=".05" aria-label="Sound volume"></div>
@@ -125,7 +129,7 @@ body.t #prompt{bottom:calc(112px + var(--b));font-size:14px}body.t #sub{bottom:a
   <div class="row"><span>Camera</span><input id="sens" type="range" min=".3" max="2.5" step=".1" aria-label="Camera sensitivity"></div>
   <div class="row"><span>Graphics</span><button data-gfx="1">Fine</button><button data-gfx="0">Fast</button></div>
   <details id="cr"><summary>Sound and texture credits</summary><pre></pre></details>
-  <dl><dt>W A S D</dt><dd>Move, drive</dd><dt>Mouse</dt><dd>Look</dd><dt>Shift</dt><dd>Sprint</dd><dt>Space</dt><dd>Jump, handbrake</dd><dt>E</dt><dd>Get in, get out</dd><dt>F</dt><dd>Talk, buy, start jobs</dd><dt>Left click</dt><dd>Punch combo</dd><dt>Right click</dt><dd>Kick</dd><dt>H, R</dt><dd>Horn, radio</dd><dt>C, Q</dt><dd>Camera (driver's seat too), look back</dd><dt>M</dt><dd>Map (wheel to zoom)</dd><dt>Esc</dt><dd>Pause</dd></dl>
+  <dl><dt>W A S D</dt><dd>Move, drive</dd><dt>Mouse</dt><dd>Look</dd><dt>Shift</dt><dd>Sprint</dd><dt>Space</dt><dd>Jump, handbrake</dd><dt>E</dt><dd>Get in, get out</dd><dt>F</dt><dd>Talk, buy, start jobs</dd><dt>Left click</dt><dd>Punch, fire</dd><dt>Right click</dt><dd>Kick, aim</dd><dt>1 to 6, wheel</dt><dd>Choose weapon</dd><dt>T</dt><dd>Reload</dd><dt>Z, X</dt><dd>Turn signals left, right</dd><dt>V</dt><dd>Hazard lights</dd><dt>H, R</dt><dd>Horn, radio</dd><dt>C, Q</dt><dd>Camera (driver's seat too), look back</dd><dt>M</dt><dd>Map (wheel to zoom)</dd><dt>Esc</dt><dd>Pause</dd></dl>
 </div></div>
 
 <div id="hud" hidden>
@@ -133,20 +137,22 @@ body.t #prompt{bottom:calc(112px + var(--b));font-size:14px}body.t #sub{bottom:a
   <div id="goal" hidden></div>
   <div id="tr"><div id="clock"></div><div id="cash"></div><div class="bar"><i id="hp"></i></div><div class="bar" id="arb"><i id="ar"></i></div><div class="bar" id="stb"><i id="st"></i></div><div id="moons" aria-label="Police heat"></div><div class="bar" id="bustb" hidden><i id="bust"></i></div></div>
   <div id="bl"><canvas id="mini" width="432" height="336"></canvas></div>
-  <div id="car" hidden><div id="rpm"></div><div id="kmh"></div><small>km/h <span id="gear"></span></small><div class="bar"><i id="dmg"></i></div></div>
+  <div id="xh" hidden><i></i><i></i><i></i><i></i></div><div id="wp" hidden><b id="wn"></b><span id="wa"></span></div>
+  <div id="car" hidden><i id="il" class="sg"></i><i id="ir" class="sg"></i><div id="rpm"></div><div id="kmh"></div><small>km/h <span id="gear"></span></small><div class="bar"><i id="dmg"></i></div></div>
   <div id="area" class="pop3"></div><div id="vname" class="pop3"></div><div id="radio" class="pop3"></div><div id="toast" class="pop3"></div>
   <div id="mark" hidden></div><div id="prompt" hidden></div><div id="sub" hidden></div><div id="banner"></div>
 </div>
 
 <div id="touch" hidden>
   <div id="look"></div><div id="stick"><div id="base"><div id="nub"></div></div></div>
-  <button class="tb big ft" data-k="punch" style="--x:22;--y:96">Punch</button><button class="tb ft" data-k="kick" style="--x:112;--y:92">Kick</button><button class="tb ft" data-k="jump" style="--x:28;--y:20">Jump</button><button class="tb ft" data-k="sprint" style="--x:104;--y:16">Sprint</button>
-  <button class="tb big drv" data-k="gas" style="--x:20;--y:92">Gas</button><button class="tb big drv" data-k="brk" style="--x:112;--y:66">Brake</button><button class="tb drv" data-k="jump" style="--x:28;--y:16">Drift</button><button class="tb drv" id="thorn" data-k="horn" style="--x:0">Horn</button>
+  <button class="tb big ft" data-k="punch" style="--x:22;--y:96">Attack</button><button class="tb ft" data-k="kick" style="--x:112;--y:92">Kick</button><button class="tb ft" data-k="jump" style="--x:28;--y:20">Jump</button><button class="tb ft" data-k="sprint" style="--x:104;--y:16">Sprint</button>
+  <button class="tb big drv" data-k="gas" style="--x:20;--y:92">Gas</button><button class="tb big drv" data-k="brk" style="--x:112;--y:66">Brake</button><button class="tb drv" data-k="jump" style="--x:28;--y:16">Drift</button><button class="tb drv sgb" data-k="sigL" style="--x:112;--y:154" aria-label="Turn signal left">◀</button><button class="tb drv sgb" data-k="sigR" style="--x:28;--y:180" aria-label="Turn signal right">▶</button><button class="tb drv" id="thorn" data-k="horn" style="--x:0">Horn</button>
   <button class="tb" id="tcar" data-k="car" style="--x:0">Car</button><button class="tb ft" id="tuse" data-k="use" style="--x:0">Use</button>
-  <div id="tt"><button class="tb" id="mapbtn">Map</button><button class="tb drv" data-k="cam">View</button><button class="tb drv" data-k="radio">Radio</button><button class="tb" id="pauseb">Pause</button></div>
+  <div id="tt"><button class="tb" id="mapbtn">Map</button><button class="tb ft" data-k="arm">Weapon</button><button class="tb ft" data-k="reload">Reload</button><button class="tb drv" data-k="cam">View</button><button class="tb drv" data-k="radio">Radio</button><button class="tb" id="pauseb">Pause</button></div>
 </div>
 
 <button id="mapb" hidden aria-label="Close map"><canvas id="big"></canvas><span>Tap or press M to close</span></button>
+<div id="shop" hidden role="dialog" aria-modal="true"><div><h2></h2><p></p><div id="shopl"></div></div></div>
 <div id="fade"></div>
 <script type="module" src="js/main.js"></script>
 </body>

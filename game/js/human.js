@@ -73,7 +73,7 @@ export class Human {
     P[X(a, 0)] = -f - hp; P[X(a + 1, 0)] = k; P[X(a + 2, 0)] = pitch + f - k; P[X(a, 2)] = (side ? -1 : 1) * splay - P[2]; P[X(a, 1)] = 0;
   }
   gait(dt, v, crouch = 0) {
-    const P = this.P, t = this.t, run = smooth(2, 4, v), cad = curve([[0, .8], [1.5, .96], [4.2, 1.42], [7, 1.72]], v), S = v / cad / this.scale, duty = curve([[0, .64], [1.6, .61], [4.2, .36], [7, .25]], v), lift = curve([[0, 0], [.6, .05], [1.5, .085], [4.2, .24], [7, .36]], v), am = smooth(0, 1.4, v); const old = this.ph; this.ph = (this.ph + dt * cad * smooth(0, .15, v)) % 1; const h = this.ph;
+    const P = this.P, t = this.t, run = smooth(2, 4, v), cad = curve([[0, .8], [1.5, .96], [4.2, 1.42], [7, 1.72]], v), S = v / cad / this.scale, duty = curve([[0, .64], [1.6, .61], [4.2, .36], [7, .25]], v), lift = curve([[0, 0], [.6, .05], [1.5, .085], [4.2, .24], [7, .36]], v), am = smooth(0, 1.4, v); const old = this.ph; this.ph = (this.ph + dt * cad * smooth(0, .15, v) * (this.back ? -1 : 1) + 1) % 1; const h = this.ph;
     if (v > .3 && (Math.floor(h * 2 + .02) !== Math.floor(old * 2 + .02))) this.step++;
     const c2 = Math.cos(h * 2 * TAU), s1 = Math.sin(h * TAU), c1 = Math.cos(h * TAU), br = Math.sin(t * 1.7);
     this.plant(dt, v); this.hy = (this.fg ? Math.min(this.fg[0], this.fg[1]) : 0) -.022 - run * .035 - crouch * .28 + (1 - am) * (.012 + br * .003) + am * lerp(-.014, .034, run) * (run > .5 ? -c2 : c2) * 1; this.hz = 0;
@@ -101,6 +101,7 @@ export class Human {
     else if (A.name === 'talk') { const w = e, q = Math.sin(A.t * 5.5), r = Math.sin(A.t * 3.7 + 1); mixs('armR', [-.62 + q * .16, 0, -.22], w); mixs('foreR', [-1.35 + r * .3, .3 * q, 0], w); mixs('handR', [-.3 * r, 0, 0], w); add('head', 0, q * .06 * w); add('head', 1, r * .1 * w); if (A.both) { mixs('armL', [-.55 - r * .15, 0, .24], w); mixs('foreL', [-1.3 - q * .3, 0, 0], w); } }
     else if (A.name === 'eat') { mixs('armR', [-1.1, .45, -.1], e); mixs('foreR', [-2.15 + Math.sin(A.t * 7) * .12, 0, 0], e); add('head', 0, e * .15); }
     else if (A.name === 'baton') { const up = smooth(0, .3, u) * (1 - smooth(.32, .48, u)); mixs('armR', [lerp(-1.2, -2.8, up), 0, -.25], e); mixs('foreR', [lerp(-.3, -1.3, up), 0, 0], e); add('chest', 1, up * .4 - hit * .35); add('spine', 0, hit * .2); }
+    else if (A.name === 'aim') { const r = A.r || 0; mixs('armR', [-1.52 - r * .16, .06, .02], e); mixs('foreR', [-.05, 0, 0], e); mixs('handR', [0, 0, 0], e); mixs('armL', [-1.3, -.42, .1], e); mixs('foreL', [-.62, 0, 0], e); add('chest', 1, -.12 * e); }
     else if (A.name === 'reach') { mixs(A.r ? 'armR' : 'armL', [-1.15, 0, A.r ? -.15 : .15], e); mixs(A.r ? 'foreR' : 'foreL', [-.35, 0, 0], e); add('spine', 0, e * .1); }
     else if (A.name === 'cheer') { const q = Math.sin(A.t * 12) * .15; mixs('armR', [-2.9 + q, 0, -.25], e); mixs('foreR', [-.5, 0, 0], e); this.hy += Math.abs(Math.sin(A.t * 6)) * .02 * e; }
   }
@@ -110,7 +111,7 @@ export class Human {
   upright(dt, k = 9) { const r = this.tilt.rotation; r.x = damp(Math.atan2(Math.sin(r.x), Math.cos(r.x)), 0, k, dt); this.tilt.position.y = damp(this.tilt.position.y, 0, k, dt); this.tilt.position.z = damp(this.tilt.position.z, 0, k, dt); }
   // o: speed, turn (rad/s), vy, bike, steer, crouch
   update(dt, o = {}) {
-    this.lod();    this.t += dt; this.mt += dt; this.sp = damp(this.sp, o.speed || 0, 12, dt); this.lean = damp(this.lean, clamp((o.turn || 0) * this.sp * .028, -.32, .32), 8, dt); this.land = Math.max(0, this.land - dt * 3.2); const m = this.mode;
+    this.lod();    this.t += dt; this.mt += dt; this.sp = damp(this.sp, o.speed || 0, 12, dt); this.lean = damp(this.lean, clamp((o.turn || 0) * this.sp * .028, -.32, .32), 8, dt); this.land = Math.max(0, this.land - dt * 3.2); const m = this.mode; this.back = !!o.back;
     if (m === 'move') { this.gait(dt, this.sp, Math.sin(this.land * Math.PI * .9) * .55 * this.land + (o.crouch || 0)); this.upright(dt); this.tilt.rotation.z = -this.lean; } else this.tilt.rotation.z = damp(this.tilt.rotation.z, 0, 8, dt);
     if (m === 'air') { this.airPose(o.vy || 0); this.upright(dt); } else if (m === 'sit') { this.sit(o.bike, o.steer || 0, this.t); if (this.board) this.climb(this.board); this.upright(dt, 14); } else if (m === 'fall') this.fallPose(dt, this.fall);
     else if (m === 'getup') { const u = clamp(this.mt / 1.05, 0, 1); this.gait(dt, 0, 0); const k = Math.sin(u * Math.PI); this.hy -= k * .34; const h = this.hy; this.leg(0, -.842 - h, .12 * k, 0, .1); this.leg(1, -.842 - h, -.2 * k, .5 * k, .08); this.P[X(1, 0)] += k * .6; this.P[X(5, 0)] -= k * .8; this.P[X(8, 0)] -= k * .5; this.upright(dt, 5.5); }
@@ -124,6 +125,8 @@ export class Human {
     const a = side ? 8 : 5, up = this.b[a], lo = this.b[a + 1], ch = this.b[2]; ch.updateWorldMatrix(true, false); mA.copy(ch.matrixWorld).invert(); vA.copy(target).applyMatrix4(mA).sub(up.position); const d = clamp(vA.length(), .08, A1 + A2 - .004); vB.copy(vA).normalize(); vC.set(side ? -.6 : .6, -1, pole).normalize(); vC.addScaledVector(vB, -vC.dot(vB)).normalize();
     const ca = clamp((A1 * A1 + d * d - A2 * A2) / (2 * A1 * d), -1, 1), sa = Math.sqrt(1 - ca * ca); vD.copy(vB).multiplyScalar(ca * A1).addScaledVector(vC, sa * A1); vE.copy(vB).multiplyScalar(d).sub(vD).normalize(); vD.normalize(); qA.setFromUnitVectors(vC.set(0, -1, 0), vD); qB.copy(qA).invert(); up.quaternion.slerp(qA, w); vE.applyQuaternion(qB); qA.setFromUnitVectors(vC.set(0, -1, 0), vE); lo.quaternion.slerp(qA, w); this.b[a + 2].quaternion.set(0, 0, 0, 1);
   }
+  // turn a hand so its fingers point along dir and the palm looks along pn
+  palm(side, dir, pn, w = 1) { const b = this.b[side ? 10 : 7]; b.parent.updateWorldMatrix(true, false); vD.copy(dir).normalize().negate(); vE.copy(pn).multiplyScalar(side ? 1 : -1); vE.addScaledVector(vD, -vE.dot(vD)).normalize(); vC.crossVectors(vE, vD); mA.makeBasis(vE, vD, vC); qA.setFromRotationMatrix(mA); b.parent.getWorldQuaternion(qB); qA.premultiply(qB.invert()); b.quaternion.slerp(qA, w); }
   dispose() { this.skel.dispose(); }
 }
 Human.eye = new THREE.Vector3();
