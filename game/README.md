@@ -52,7 +52,7 @@ The house on the Corniche (H on the map) saves the game when you sleep. Any car 
 | `js/ai.js` | Traffic, pedestrians, police |
 | `js/missions.js` | Jobs |
 | `js/carbody.js` | Motorcycle body, wheels, shared shape helpers |
-| `js/post.js` | Ambient occlusion, bloom, colour, reflections |
+| `js/post.js` | Ambient occlusion, bloom, colour, live street reflections for paint, glass and chrome |
 | `js/audio.js`, `js/bank.js`, `audio/` | Mixing, sound sprites, music |
 | `tex/` | Ground, bark, leaf and water textures |
 

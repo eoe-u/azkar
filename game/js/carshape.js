@@ -29,7 +29,7 @@ function normals(P, ref = [0, .5, 0]) {
 // ---------- the measured shape of one car
 export class Shape {
   constructor(T) {
-    this.T = T; const { L, W } = T, hw = W / 2, h2 = L / 2, back = T.back ?? -h2; Object.assign(this, { hw, h2, back, ra: T.ra || T.R * 1.13 });
+    this.T = T; const { L, W } = T, hw = W / 2, h2 = L / 2, back = T.back ?? -h2; Object.assign(this, { hw, h2, back, ra: T.ra || T.R * 1.085 });
     const [cF, nF, cR, nR] = T.cap, [tf, tr] = T.tap, ta = z => 1 - tf * clamp((z - .3) / (h2 - .3), 0, 1) ** 2 - tr * clamp((-.3 - z) / (-.3 - back), 0, 1) ** 2, pts = [];
     // plan outline, half: front centre round to rear centre
     const cap = (a, c, n) => { const s = Math.sin(a), k = Math.cos(a), r = ((s / hw) ** n + (k / c) ** n) ** (-1 / n); return [r * s, r * k]; };
@@ -44,7 +44,7 @@ export class Shape {
   // lower body. e: 0 sill, .5 feature line, 1 shoulder, 1..2 rolls onto the top. o pushes outwards
   at(s, e, sd = 1, o = 0) {
     const T = this.T, c = this.plan(s), b = this.bot(c.z), l = this.line(c.z), t = this.top(c.z), q = Math.min(e, 1); let y = q < .5 ? lerp(b, l, q * 2) : lerp(l, t, q * 2 - 1); const fr = c.nz > 0 ? smooth(0, 1, c.nz) : 0, re = c.nz < 0 ? smooth(0, 1, -c.nz) : 0, si = 1 - fr - re;
-    let d = si * this.side(q) + (fr ? fr * this.front(y) : 0) + (re ? re * this.rear(y) : 0); if (si > 0) { for (const z of this.wells) { const k = hyp(c.z - z, y - T.R); d -= (T.flare ?? .022) * si * smooth(T.R - .2, T.R + .06, y) * Math.exp(-(((Math.max(k, this.ra) - this.ra) / .11) ** 2)); } if (T.haunch) d -= T.haunch * si * Math.exp(-(((c.z - T.zr) / .62) ** 2)) * smooth(.45, .95, q); }
+    let d = si * this.side(q) + (fr ? fr * this.front(y) : 0) + (re ? re * this.rear(y) : 0); if (si > 0) { for (const z of this.wells) { const k = hyp(c.z - z, y - T.R); d -= (T.flare ?? .022) * si * smooth(T.R - .2, T.R + .06, y) * Math.exp(-(((Math.max(k, this.ra) - this.ra) / .075) ** 2)); } if (T.haunch) d -= T.haunch * si * Math.exp(-(((c.z - T.zr) / .62) ** 2)) * smooth(.45, .95, q); }
     if (e > 1) { const a = (e - 1) * Math.PI / 2, r = this.rf; d += r * (1 - Math.cos(a)); y += r * Math.sin(a) + o * Math.sin(a); d -= o * Math.cos(a); } else d -= o; return [sd * (c.x - c.nx * d), y, c.z - c.nz * d];
   }
   eta(s, y) { const z = this.plan(s).z, b = this.bot(z), l = this.line(z), t = this.top(z); return y < l ? .5 * (y - b) / (l - b) : .5 + .5 * (y - l) / (t - l); }
@@ -56,7 +56,7 @@ export class Shape {
 const uniq = (a, d = .004) => a.sort((x, y) => x - y).filter((v, i, A) => !i || v - A[i - 1] > d);
 export function bodyMesh(H, K, fine) { // K: atlas (uv lookups)
   const T = H.T, { hw, h2, back, ra } = H, body = new Skin(), door = new Skin(), gls = new Skin(), dgl = new Skin(), W = T.wind, bed = T.bed, [d0, d1] = T.door, ref = [0, .55, 0];
-  const st = fine ? .085 : .3, ss = []; for (let s = 0; s < H.len; s += st) ss.push(s); ss.push(H.len); if (fine) for (const c of [H.sz(h2 - T.cap[0] * .6), H.sz(back + T.cap[2] * .6)]) for (let k = -5; k <= 5; k++) ss.push(clamp(c + k * .04, 0, H.len)); const Q = uniq(ss, st * .3), rows = fine ? [0, .03, .07, .12, .2, .3, .4, .46, .488, .4975, .5025, .512, .54, .6, .7, .82, .92, 1, 1.25, 1.5, 1.75, 2] : [0, .12, .3, .5, .52, .75, 1, 1.5, 2];
+  const st = fine ? .085 : .3, ss = []; for (let s = 0; s < H.len; s += st) ss.push(s); ss.push(H.len); if (fine) for (const c of [H.sz(h2 - T.cap[0] * .6), H.sz(back + T.cap[2] * .6)]) for (let k = -5; k <= 5; k++) ss.push(clamp(c + k * .04, 0, H.len)); const Q = uniq(ss, st * .3); if (Q[Q.length - 1] < H.len) Q[Q.length - 1] = H.len; const rows = fine ? [0, .03, .07, .105, .125, .135, .16, .22, .3, .4, .46, .488, .4975, .5025, .512, .54, .6, .7, .82, .92, 1, 1.25, 1.5, 1.75, 2] : [0, .12, .3, .5, .52, .75, 1, 1.5, 2];
   const lowY = (T.sillY || T.y0 + .1);
   // side doors swing with everything inside this window; the drawn door mask decides the exact edge
   const zi = z => z < d0 + .12 && z > d1 - .12, hinge = [H.at(H.sz(d0), .7)[0] - .02, 0, d0], rel = (S, P, uv, o) => { const q = P.map(r => r.map(p => [p[0] - hinge[0], p[1], p[2] - d0])); S.sheet(q, uv, o); };

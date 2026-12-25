@@ -1,5 +1,6 @@
 // Final image: multisampled HDR render, contact shadows (ambient occlusion), bloom, filmic grade.
 import * as THREE from 'three';
+import { RU } from './carmat.js';
 const VS = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
 export class Post {
   constructor(R) {
@@ -38,6 +39,15 @@ export class Post {
 }
 
 // Reflections: the live sky plus a rough skyline, filtered for every roughness level.
+// the street around the car, one side of the cube each frame, so paint and glass show what is really there
+export class Street {
+  constructor(R, scene, size) { this.R = R; this.scene = scene; this.f = 0; this.n = 0; this.rt = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); this.cc = new THREE.CubeCamera(.4, 1700, this.rt); for (const c of this.cc.children) c.layers.set(3); this.pos = new THREE.Vector3(1e9, 0, 0); RU.tR.value = this.rt.texture; }
+  // what can appear in the paint: the sky, the ground and whatever stands within a block; thousands of small props stay out
+  collect() { const L = this.L = [], s = new THREE.Sphere(); this.scene.updateMatrixWorld(); this.scene.traverse(q => { if (q.isLight || q.material?.isShaderMaterial && q.isMesh) q.layers.enable(3); else if (q.isMesh) { const G = q.geometry; if (q.isInstancedMesh) { if (!q.boundingSphere) q.computeBoundingSphere(); s.copy(q.boundingSphere); if (s.radius > 200 || q.count > 900) return; } else { if (!G.boundingSphere) G.computeBoundingSphere(); s.copy(G.boundingSphere); } s.applyMatrix4(q.matrixWorld); L.push({ q, x: s.center.x, z: s.center.z, r: s.radius }); } }); }
+  sort(p) { for (const o of this.L) { const d = Math.hypot(o.x - p.x, o.z - p.z) - o.r; d < 45 ? o.q.layers.enable(3) : o.q.layers.disable(3); } }
+  face(f, p) { const R = this.R, cc = this.cc, a = R.shadowMap.autoUpdate, b = R.getRenderTarget(); if (cc.coordinateSystem !== R.coordinateSystem) { cc.coordinateSystem = R.coordinateSystem; cc.updateCoordinateSystem(); } cc.position.copy(p); cc.updateMatrixWorld(); R.shadowMap.autoUpdate = false; this.rt.texture.generateMipmaps = f === 5; R.setRenderTarget(this.rt, f); R.render(this.scene, cc.children[f]); R.setRenderTarget(b); R.shadowMap.autoUpdate = a; }
+  update(p, every = 1) { RU.cR.value.copy(p); if (p.distanceTo(this.pos) > 25) { this.sort(p); for (let i = 0; i < 6; i++) this.face(i, p); } else if (++this.n % every === 0) { if (!this.f) this.sort(p); this.face(this.f, p); this.f = (this.f + 1) % 6; } this.pos.copy(p); RU.kR.value = 1; }
+}
 export class Env {
   constructor(R, scene, sky) {
     this.pm = new THREE.PMREMGenerator(R); this.scene = scene; this.t = 0; const s = this.s = new THREE.Scene(); this.sky = sky; const d = this.dome = new THREE.Mesh(new THREE.SphereGeometry(80, 32, 20), sky.dome.material); s.add(d);
