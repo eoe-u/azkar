@@ -20,12 +20,18 @@ Open http://localhost:8000. Opening `index.html` directly from disk does not wor
 | Sprint | Shift |
 | Jump / handbrake | Space |
 | Enter, steal or leave a vehicle | E |
-| Talk, buy, start a job, respray | F |
-| Punch / kick | Left / right mouse button (or J / K) |
+| Talk, buy, sleep, start a job, respray | F |
+| Punch or fire / kick or aim | Left / right mouse button (or J / K) |
+| Weapon / reload | 1 to 6, wheel, G / T |
+| Turn signals / hazard lights | Z left, X right / V |
 | Horn / radio | H / R |
 | Map / pause | M / Esc (wheel or pinch zooms the map, drag moves it) |
 
 Phones and tablets get on-screen controls. Gamepads work too.
+
+## Your house
+
+The house on the Corniche (H on the map) saves the game when you sleep. Any car parked in one of its four bays is kept, and comes back repaired if you lose it. The Wazir L and the Najm X are there from the start.
 
 ## Code
 
@@ -39,6 +45,9 @@ Phones and tablets get on-screen controls. Gamepads work too.
 | `js/cartypes.js` | Every vehicle: body lines, details and drivetrain data |
 | `js/carshape.js`, `js/carskin.js`, `js/carparts.js`, `js/carmat.js` | Body surfaces, panel and paint atlas, cabin and trim, materials |
 | `js/vehicle.js` | Tyres, engine, gearbox, suspension, damage |
+| `js/weapons.js` | Guns, aiming, hits, reloads |
+| `js/life.js` | House, garage, arms shop, wardrobe, police desk |
+| `js/places.js`, `js/kit.js`, `js/lamps.js` | House, police station and shops you can enter; facade relief; street lamp light |
 | `js/dash.js` | Driver's seat: gauges, screen, mirror, head movement |
 | `js/ai.js` | Traffic, pedestrians, police |
 | `js/missions.js` | Jobs |
