@@ -60,7 +60,7 @@ export function bodyMesh(H, K, fine) { // K: atlas (uv lookups)
   const lowY = (T.sillY || T.y0 + .1);
   // side doors swing with everything inside this window; the drawn door mask decides the exact edge
   const zi = z => z < d0 + .12 && z > d1 - .12, hinge = [H.at(H.sz(d0), .7)[0] - .02, 0, d0], rel = (S, P, uv, o) => { const q = P.map(r => r.map(p => [p[0] - hinge[0], p[1], p[2] - d0])); S.sheet(q, uv, o); };
-  for (const sd of [1, -1]) { const P = Q.map(s => rows.map(e => H.at(s, e, sd))), uv = (i, j) => K.ring(Q[i], P[i][j][1]), N = normals(P, ref); body.sheet(P, uv, { N, part: sd > 0 ? 1 : 0 }); if (sd > 0) { const z = Q.map(s => H.plan(s).z); rel(door, P, uv, { N, part: 2, use: i => zi((z[i] + z[i + 1]) / 2) }); } }
+  for (const sd of [1, -1]) { const P = Q.map(s => rows.map(e => H.at(s, e, sd))), uv = (i, j) => K.ring(Q[i], P[i][j][1]), N = normals(P, ref); body.sheet(P, uv, { N, part: sd > 0 ? 1 : 3 }); if (sd > 0) { const z = Q.map(s => H.plan(s).z); rel(door, P, uv, { N, part: 2, use: i => zi((z[i] + z[i + 1]) / 2) }); } }
   // bonnet and boot: ribs from edge to edge, bowed to meet the screens
   const FX = fine ? [-1, -.97, -.9, -.8, -.7, -.64, -.58, -.45, -.3, -.15, 0, .15, .3, .45, .58, .64, .7, .8, .9, .97, 1] : [-1, -.7, 0, .7, 1], sc = H.sz(W.cowl - W.sweepF), sb = H.sz(W.rb + (W.sweepR ?? .1)); H.sc = sc; H.sb = sb;
   const zF = H.edge(0)[2], zB = H.edge(H.len)[2]; H.zF = zF; H.zB = zB;
@@ -78,7 +78,7 @@ export function bodyMesh(H, K, fine) { // K: atlas (uv lookups)
   H.half = half; const U = []; for (let i = 0; i <= ns; i++) U.push(i / ns); if (fine) U.push(.012, .988); U.sort((a, b) => a - b); const M = half(0, 1).length - 1, gu = W.glass || {}, uF = [0, gu.f ?? .36], uR = [gu.r ?? .74, 1], nR = nw + 0;
   for (const sd of [1, -1]) {
     const P = U.map(u => half(u, sd)), N = normals(P, [0, .9, (W.cowl + W.rb) / 2]), side = (i, j) => K.ring(H.sz(P[i][j][2]), P[i][j][1]), tops = (i, j) => K.top(H.cowlS + U[i] * cl, Math.abs(P[i][j][0]));
-    body.sheet(P, side, { N, part: sd > 0 ? 1 : 0, use: (i, j) => j < nR }); body.sheet(P, tops, { N, use: (i, j) => j >= nR }); const zm = i => (P[i][0][2] + P[i + 1][0][2]) / 2; if (sd > 0) rel(door, P, side, { N, part: 2, use: (i, j) => j < nR && zi(zm(i)) });
+    body.sheet(P, side, { N, part: sd > 0 ? 1 : 3, use: (i, j) => j < nR }); body.sheet(P, tops, { N, use: (i, j) => j >= nR }); const zm = i => (P[i][0][2] + P[i + 1][0][2]) / 2; if (sd > 0) rel(door, P, side, { N, part: 2, use: (i, j) => j < nR && zi(zm(i)) });
     const G = { N, off: -.007 }, z0 = [0, 0], dr = i => zm(i) < d0 + .02 && zm(i) > d1; gls.sheet(P, () => z0, { ...G, use: (i, j) => j < wl.length - 1 && !(sd > 0 && dr(i)) || j >= nR && (U[i + 1] <= uF[1] + .03 || U[i] >= uR[0] - .03) }); if (sd > 0) rel(dgl, P, () => z0, { ...G, use: (i, j) => j < wl.length - 1 && dr(i) });
   }
   if (!bed && !T.box) { const q = uniq([sb, ...Q.filter(s => s > sb)], .02), P = q.map(s => FX.map(f => boot(s, f))); body.sheet(P, (i, j) => K.top(H.roofS + Math.max(0, W.rb - P[i][(FX.length - 1) / 2][2]), Math.abs(P[i][j][0])), { ref }); }

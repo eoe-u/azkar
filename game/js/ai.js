@@ -77,7 +77,7 @@ export class Traffic {
     for (const s of this.parked) if (!s.v && !s.gone) { const d = hyp(s.x - p.x, s.z - p.z); if (d < (s.far ? 210 : 150) && (d > (s.far ? 120 : 75) || !W.inView(s.x, s.z) || W.time < 1) && this.free(s.x, s.z, 5.5)) { let t = this.type(s.d); if (t === 'police') t = 'sedan'; if (s.sport) t = 'sport'; const v = new Vehicle(W, t, s.x, s.z, s.yaw + rand(-.03, .03)); v.slot = s; s.v = v; W.vehicles.push(v); if (W.vehicles.length > this.max + 34) break; } }
   }
   // throw the driver out of a car the player is stealing
-  eject(v) { const d = v.driver; if (!d) return null; v.driver = null; v.ai = null; v.engine = true; const a = v.at([v.M.out[0] + .9, 0, v.M.out[2] - .5]), ped = this.W.peds.add(a.x, a.z, { human: d.h, cop: d.cop }); d.h.root.removeFromParent(); this.W.scene.add(d.h.root); d.h.mesh.castShadow = true; d.h.root.position.set(a.x, this.W.city.groundAt(a.x, a.z), a.z); d.h.root.rotation.y = v.yaw + 1.57; ped.yaw = v.yaw + 1.57; ped.knock(Math.cos(v.yaw) * 2.4, -Math.sin(v.yaw) * 2.4, 1.2, 3, 4); ped.after = d.cop ? 'cop' : Math.random() < .3 ? 'fight' : 'flee'; return ped; }
+  eject(v, side = 1) { const d = v.driver; if (!d) return null; v.driver = null; v.ai = null; v.engine = true; const a = v.at([(v.M.out[0] + .9) * side, 0, v.M.out[2] - .5]), ped = this.W.peds.add(a.x, a.z, { human: d.h, cop: d.cop }); d.h.root.removeFromParent(); this.W.scene.add(d.h.root); d.h.mesh.castShadow = true; d.h.root.position.set(a.x, this.W.city.groundAt(a.x, a.z), a.z); d.h.root.rotation.y = v.yaw + 1.57; ped.yaw = v.yaw + 1.57; ped.knock(Math.cos(v.yaw) * 2.4 * side, -Math.sin(v.yaw) * 2.4 * side, 1.2, 3, 4); ped.after = d.cop ? 'cop' : Math.random() < .3 ? 'fight' : 'flee'; return ped; }
 }
 
 // ---------- pedestrians
