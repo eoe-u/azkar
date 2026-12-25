@@ -3,11 +3,12 @@
 import * as THREE from 'three';
 import { rng, canvasTex, TAU } from './core.js';
 import { signMat } from './kit.js';
+import { plantMaterial } from './trees.js';
 
 const R = rng(77), TX = {}; let LOW = false;
 export async function loadTextures(low) {
-  LOW = low; const L = new THREE.TextureLoader(), N = ['asphalt', 'asphalt_n', 'pave', 'pave_n', 'cobble', 'cobble_n', 'sand', 'sand_n', 'grass', 'grass_n', 'hill', 'hill_n', 'plaster', 'bark', 'water_n'];
-  await Promise.race([Promise.all([...N.map(n => [n, 'jpg']), ['leaf', 'webp']].map(async ([n, e]) => { try { const t = await L.loadAsync(`tex/${n}.${e}`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = low ? 4 : 8; if (!n.endsWith('_n')) t.colorSpace = THREE.SRGBColorSpace; TX[n] = t; } catch (x) { console.warn('texture', n); } })), new Promise(r => setTimeout(r, 15000))]);
+  LOW = low; const L = new THREE.TextureLoader(), N = ['asphalt', 'asphalt_n', 'pave', 'pave_n', 'cobble', 'cobble_n', 'sand', 'sand_n', 'grass', 'grass_n', 'hill', 'hill_n', 'plaster', 'water_n'];
+  await Promise.race([Promise.all(N.map(n => [n, 'jpg']).map(async ([n, e]) => { try { const t = await L.loadAsync(`tex/${n}.${e}`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = low ? 4 : 8; if (!n.endsWith('_n')) t.colorSpace = THREE.SRGBColorSpace; TX[n] = t; } catch (x) { console.warn('texture', n); } })), new Promise(r => setTimeout(r, 15000))]);
   return TX;
 }
 export const texture = n => TX[n] || null;
@@ -119,8 +120,20 @@ function boards() {
 
 // breaks up tiling with slow noise, and lets rain gather in puddles
 const NOISE = 'float nh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float nn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(nh(i),nh(i+vec2(1,0)),f.x),mix(nh(i+vec2(0,1)),nh(i+vec2(1,1)),f.x),f.y);}';
+// years of weather on walls: soft patches, streaks that run down from sills and ledges, dust near the street.
+// Windows stay clean, they are told apart by their gloss. Trim also gets the grain of real plaster.
+function weather(m, trim) {
+  const old = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { old?.call(m, s, r); if (trim) s.uniforms.grain = { value: TX.plaster }; s.vertexShader = 'varying vec3 vW,vK;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position;vK=abs(normal);');
+    s.fragmentShader = 'varying vec3 vW,vK;' + (trim ? 'uniform sampler2D grain;' : '') + NOISE + '\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+{float u=vK.x>vK.z?vW.z:vW.x,wall=1.-vK.y,k=1.;
+${LOW || trim ? '' : 'k=smoothstep(.45,.75,texture2D(roughnessMap,vRoughnessMapUv).g);'}
+float a=nn(vec2(u*.21,vW.y*.17)+3.)*.65+nn(vec2(u*.9,vW.y*.7))*.35,st=smoothstep(.5,.95,nn(vec2(u*4.3,vW.y*.21)+9.)*.7+nn(vec2(u*11.,vW.y*.5))*.3);
+${trim ? 'vec2 q=vK.y>.6?vW.xz:vec2(u,vW.y);float g=dot(texture2D(grain,q*.31).rgb,vec3(.333));diffuseColor.rgb*=mix(1.,.62+g*.62,.8);k*=1.;float run=0.;' : 'float fl=fract(vMapUv.y*4.),run=smoothstep(.24,.12,fl)*smoothstep(.35,.8,nn(vec2(u*6.,floor(vMapUv.y*4.)*3.7)));'}
+float d=clamp((smoothstep(.42,.85,a)*.42+st*.5+run*.45)*wall+(1.-wall)*smoothstep(.35,.8,a)*.45+smoothstep(1.5,.15,vW.y)*wall*.3,0.,1.)*k;
+diffuseColor.rgb*=mix(vec3(1.),vec3(.60,.545,.47),d)*(1.+(a-.5)*.16*k);}`); }; const key = m.customProgramCacheKey?.bind(m); m.customProgramCacheKey = () => 'weather' + (trim ? 't' : 'w') + LOW; void key; return m;
+}
 export function makeMaterials() {
-  const M = { wind: { value: 0 }, gust: { value: 1 }, wet: { value: 0 } }; for (const k of FACADES) M[k] = facade(k); M.shop = shops(); M.board = boards(); M.decal = decals();
+  const M = { wind: { value: 0 }, gust: { value: 1 }, wet: { value: 0 }, low: LOW }; for (const k of FACADES) M[k] = k === 'glass' ? facade(k) : weather(facade(k)); M.shop = shops(); M.board = boards(); M.decal = decals();
   const ground = (n, o = {}, puddle = 0, macro = .3, fb = '#999') => { const m = mat({ vertexColors: true, map: TX[n], normalMap: TX[n + '_n'], roughness: .95, ...(TX[n] ? {} : { color: fb }), ...o }); m.onBeforeCompile = s => { s.uniforms.wet = M.wet; s.vertexShader = 'varying vec2 wp;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nwp=position.xz;'); s.fragmentShader = 'varying vec2 wp;uniform float wet;' + NOISE + '\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\nfloat mq=nn(wp*.045)*.6+nn(wp*.19+7.)*.4;diffuseColor.rgb*=mix(1.-${macro.toFixed(2)},1.+${(macro * .7).toFixed(2)},mq);float pud=${puddle.toFixed(1)}*wet*smoothstep(.56,.7,nn(wp*.23+3.)*.7+nn(wp*.9)*.3);diffuseColor.rgb*=1.-wet*.42-pud*.2;`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,.42,wet),.03,pud);').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n#ifdef USE_NORMALMAP\nnormal=normalize(mix(normal,nonPerturbedNormal,pud*.96));\n#endif'); }; m.customProgramCacheKey = () => n + LOW; return m; };
   M.road = ground('asphalt', { normalScale: new THREE.Vector2(.7, .7) }, 1, .22, '#6d6a68'); M.pave = ground('pave', {}, .7, .16, '#cfc6b6'); M.cobble = ground('cobble', {}, .5, .2, '#c9b48c'); M.grass = ground('grass', { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -8 }, 0, .4, '#8b9a55'); M.sand = ground('sand', {}, 0, .14, '#e8cf9f'); M.hill = ground('hill', {}, 0, .4, '#a09468');
   // open country: grass and dry stony ground, mixed per vertex
@@ -128,9 +141,9 @@ export function makeMaterials() {
   M.plaster = mat({ vertexColors: true, map: TX.plaster, roughness: .92 }); M.plaster.color.setRGB(1.55, 1.55, 1.52); M.ceil = mat({ vertexColors: true, roughness: 1, emissive: '#8d877c', emissiveIntensity: .35, side: THREE.DoubleSide }); M.water = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .06, metalness: .1, normalMap: TX.water_n?.clone(), normalScale: new THREE.Vector2(.35, .35) }); M.glow = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   { const t = canvasTex(512, 512, c => { for (let k = 0; k < 6; k++) { const y = k * 512 / 6; let x = -R() * 300; while (x < 512) { const w = 200 + R() * 180, v = 205 + R() * 50; c.fillStyle = `rgb(${v},${v * .97},${v * .93})`; c.fillRect(x, y, w, 86); for (let q = 0; q < 26; q++) { c.fillStyle = `rgba(80,50,30,${R() * .13})`; c.fillRect(x, y + R() * 84, w, 1 + R() * 2.4); } c.fillStyle = 'rgba(40,24,14,.75)'; c.fillRect(x + w - 2, y, 2.5, 86); x += w; } c.fillStyle = 'rgba(40,24,14,.75)'; c.fillRect(0, y, 512, 2.5); } }); M.wood = mat({ vertexColors: true, map: t, roughness: .55 }); }
   M.sign = signMat(); M.pane = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: .24, roughness: .04, metalness: .1, side: THREE.DoubleSide, depthWrite: false });
-  M.prop = mat({ vertexColors: true, roughness: .78 }); M.bark = mat({ vertexColors: true, map: TX.bark, roughness: .95 });
+  M.prop = mat({ vertexColors: true, roughness: .78 }); M.trim = weather(mat({ vertexColors: true, roughness: .86 }), TX.plaster ? 1 : 0); if (!TX.plaster) M.trim = M.prop;
   M.mark = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   M.leaf = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); const wind = (m, sw) => { m.onBeforeCompile = s => { s.uniforms.wind = M.wind; s.uniforms.gust = M.gust; s.vertexShader = 'uniform float wind,gust;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nfloat sw=(${sw})*gust;transformed.x+=(sin(wind*1.3+position.x*.21+position.z*.17)*.16+sin(wind*3.1+position.x*1.7+position.y)*.05)*sw;transformed.y+=sin(wind*2.3+position.z*1.3+position.x)*.05*sw;transformed.z+=sin(wind*1.7+position.z*.3)*.09*sw;`); }; m.customProgramCacheKey = () => 'w' + sw; }; wind(M.leaf, 'uv.x');
-  M.tree = new THREE.MeshLambertMaterial({ vertexColors: true, map: TX.leaf, alphaTest: TX.leaf ? .42 : 0, side: THREE.DoubleSide }); if (!TX.leaf) M.tree.color.set('#6d8a3c'); wind(M.tree, 'smoothstep(1.2,6.,position.y)');
+  M.tree = plantMaterial(M, LOW);
   return M;
 }

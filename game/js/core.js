@@ -52,7 +52,7 @@ export class Geo {
   quad(a, b, c, d, color, uv = [0, 0, 1, 1]) {
     color = col(color);
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
-    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = hyp(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; let l = hyp(nx, ny, nz); if (l < 1e-12) { ny = l = 1; } nx /= l; ny /= l; nz /= l;
     const k = this.vert(...a, nx, ny, nz, uv[0], uv[1], color); this.vert(...b, nx, ny, nz, uv[2], uv[1], color);
     this.vert(...c, nx, ny, nz, uv[2], uv[3], color); this.vert(...d, nx, ny, nz, uv[0], uv[3], color);
     this.i.push(k, k + 1, k + 2, k, k + 2, k + 3);

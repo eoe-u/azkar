@@ -37,12 +37,13 @@ The pieces (Slow Tide, Lighthouse, Courtyard, Jasmine, Coast, Exit 9 and the sho
 
 ## Textures (`tex/`)
 
+Leaves, fronds, flowers, grass and bark of the plants are painted by the game itself (`js/leaves.js`).
+
 | Files | Author | Source | Licence |
 | --- | --- | --- | --- |
-| pave, cobble, sand, grass, hill, bark, tree/olive/bush/cypress parts of leaf | Wildfire Games | 0 A.D. | CC-BY-SA 3.0 |
+| pave, cobble, sand, grass, hill | Wildfire Games | 0 A.D. | CC-BY-SA 3.0 |
 | asphalt, plaster (wall relief) | Thomas Oppl | SuperTuxKart | CC-BY-SA 3.0 |
 | plaster (grain) | Ivar ten Cate (Varivar) | SuperTuxKart | CC-BY-SA |
-| palm fronds in leaf | Jean-Manuel Clémençon, Oliver M-H | SuperTuxKart | CC-BY-SA 3.0 |
 | water_n | Marianne Gagnon | SuperTuxKart | CC-BY-SA 3.0 |
 
 ## People (`people/`)

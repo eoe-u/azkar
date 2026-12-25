@@ -54,7 +54,10 @@ The house on the Corniche (H on the map) saves the game when you sleep. Any car 
 | `js/carbody.js` | Motorcycle body, wheels, shared shape helpers |
 | `js/post.js` | Ambient occlusion, bloom, colour, live street reflections for paint, glass and chrome |
 | `js/audio.js`, `js/bank.js`, `audio/` | Mixing, sound sprites, music |
-| `tex/` | Ground, bark, leaf and water textures |
+| `js/leaves.js`, `js/trees.js` | Painted leaf sheet; trees, shrubs and grass with real limbs, three grades by distance, wind that bends trunk, branch and leaf |
+| `js/dress.js` | What people add to a building: railings, washing, dishes, pots, pipes, roof boilers, strings of lamps |
+| `js/wild.js` | Meadow round the player, leaves on the wind, gulls and pigeons |
+| `tex/` | Ground, wall and water textures |
 
 ## Licences
 
